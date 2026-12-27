@@ -459,7 +459,8 @@ describe('generateCreatureFiles', () => {
     expect(activateBody.indexOf('self.inst:Remove()')).toBeLessThan(activateBody.indexOf('return true'))
   })
 
-  // A self-destruct timer: removes the creature after N seconds UNLESS
+  // A self-destruct timer: sends the creature into its stategraph's "vanish"
+  // state (which plays the death clip, then removes it) after N seconds UNLESS
   // already dead by then — used both for a summoned sentry that never gets
   // killed and (paired with the single-use Activate above) a portal that's
   // never stepped through.
@@ -468,8 +469,13 @@ describe('generateCreatureFiles', () => {
     const code = generateCreaturePrefab(expiring)
     expect(code).toContain('inst:DoTaskInTime(TUNING.TESTMOB_EXPIRE_SECONDS, function(inst)')
     expect(code).toContain('if inst.components.health == nil or not inst.components.health:IsDead() then')
-    expect(code).toContain('inst:Remove()')
+    expect(code).toContain('            inst.sg:GoToState("vanish")')
     expect(() => parse(code, { luaVersion: '5.1' })).not.toThrow()
+
+    const sg = generateStategraph(expiring)
+    expect(sg).toContain('name = "vanish"')
+    expect(sg).toContain('inst:DoTaskInTime(5, inst.Remove)')
+    expect(() => parse(sg, { luaVersion: '5.1' })).not.toThrow()
   })
 
   it('does not wire a despawn timer when expireIfAliveSeconds is not set', () => {

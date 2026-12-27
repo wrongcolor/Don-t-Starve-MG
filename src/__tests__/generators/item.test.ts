@@ -594,7 +594,7 @@ describe('generateItemFiles', () => {
     expect(code).toContain('local angle = user.Transform:GetRotation() * DEGREES')
     expect(code).toContain('local ents = TheSim:FindEntities(px, 0, pz, 2, nil, { "INLIMBO", "player" }, { "hostile" })')
     expect(code).toContain('v.components.health:DoDelta(-beam.damage, false, "solarbeam", false, user)')
-    expect(code).toContain('local function StartSpellBeam(user, beam)')
+    expect(code).toContain('local function StartSpellBeam(user, beam, pos)')
     expect(code).toContain('task = user:DoPeriodicTask(beam.tickinterval, function()')
     expect(code).toContain('TheWorld:DoTaskInTime(beam.duration, function()')
     // Reported in-game: the beam fired instantly with no cast gesture and
@@ -829,15 +829,15 @@ describe('generateItemFiles', () => {
       },
     }
     const code = generateItemPrefab(beamStaff)
-    expect(code).toContain('local function StartSpellBeamTicking(user, beam)')
-    expect(code).toContain('local function StartSpellBeam(user, beam)')
+    expect(code).toContain('local function StartSpellBeamTicking(user, beam, pos)')
+    expect(code).toContain('local function StartSpellBeam(user, beam, pos)')
     expect(code).toContain('if beam.telegraph == nil then')
     expect(code).toContain('local marker = SpawnPrefab("reticule")')
     expect(code).toContain('marker.Transform:SetPosition(x + math.cos(angle) * 3, 0, z - math.sin(angle) * 3)')
     expect(code).toContain('TheWorld:DoTaskInTime(beam.telegraph, function()')
     expect(code).toContain('        if user:IsValid() then')
     expect(code).toContain('marker:Remove()')
-    expect(code).toContain('StartSpellBeamTicking(user, beam)')
+    expect(code).toContain('            StartSpellBeamTicking(user, beam, pos)')
     expect(code).toContain(
       'StartSpellBeam(user, { damage = 20, tickinterval = 0.5, range = 10, duration = 3, telegraph = 0.5, fx = nil, fxscale = nil, fxspeed = nil }, pos)',
     )
@@ -1215,9 +1215,9 @@ describe('generateItemFiles', () => {
     expect(code).toContain('inst.components.aoetargeting.reticule.targetfn = spell_aoe_linetargetfn')
     expect(code).toContain('inst.components.aoetargeting.reticule.mousetargetfn = spell_aoe_linemousetargetfn')
     expect(code).toContain('inst.components.aoetargeting.reticule.updatepositionfn = spell_aoe_lineupdatepositionfn')
-    expect(code).toContain('elseif novadamage ~= "" or cageprefab ~= "" or desintegrateradius ~= "" then')
+    expect(code).toContain('elseif novadamage ~= "" or cagefx ~= "" or desintegrateradius ~= "" then')
     expect(code).toContain(
-      'local aoeradius = tonumber(novadamage ~= "" and novaradius or (cageprefab ~= "" and cageradius or desintegrateradius))',
+      'local aoeradius = tonumber(novadamage ~= "" and novaradius or (cagefx ~= "" and cageradius or desintegrateradius))',
     )
     expect(code).toContain('if aoeradius ~= nil and aoeradius <= 6 then')
     expect(code).toContain('inst.components.aoetargeting.reticule.reticuleprefab = "reticuleaoe_1_6"')
@@ -1654,7 +1654,7 @@ describe('generateItemFiles', () => {
     }
     const code = generateItemPrefab(linked)
     expect(code).toContain('local function DoSpellBeamDamage(user, beam)')
-    expect(code).toContain('local function StartSpellBeam(user, beam)')
+    expect(code).toContain('local function StartSpellBeam(user, beam, pos)')
     expect(code).toContain('local function DoSpellCastPose(user)')
     expect(code).toContain('if beamdamage ~= "" then')
     expect(code).toContain('user:ForceFacePoint(pos:Get())')
@@ -1770,10 +1770,10 @@ describe('generateItemFiles', () => {
     expect(code).toContain('flashbang ~= nil and tostring(flashbang.radius) or ""')
     expect(code).toContain('flashbang ~= nil and tostring(flashbang.stun) or ""')
     expect(code).toContain('local cage = slotitem.spell_cage')
-    expect(code).toContain('cage ~= nil and cage.prefab or ""')
+    expect(code).toContain('cage ~= nil and cage.fx or ""')
     expect(code).toContain('cage ~= nil and tostring(cage.radius) or ""')
-    expect(code).toContain('cage ~= nil and tostring(cage.count) or ""')
-    expect(code).toContain('cage ~= nil and tostring(cage.rooted) or ""')
+    expect(code).toContain('cage ~= nil and tostring(cage.spacing) or ""')
+    expect(code).toContain('cage ~= nil and tostring(cage.duration) or ""')
     expect(code).toContain('local desintegrate = slotitem.spell_desintegrate')
     expect(code).toContain('desintegrate ~= nil and tostring(desintegrate.radius) or ""')
     expect(code).toContain('desintegrate ~= nil and tostring(desintegrate.damage) or ""')
