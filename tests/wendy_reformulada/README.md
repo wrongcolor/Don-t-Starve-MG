@@ -1,0 +1,36 @@
+# Testes do mod Wendy Reformulada
+
+Rodam o mod dentro de servidores dedicados reais de Don't Starve Together, sem tela.
+
+```bash
+bash tests/wendy_reformulada/run.sh                       # tudo, uns 3 a 5 minutos
+bash tests/wendy_reformulada/run.sh drinks bond1          # só algumas suítes
+bash tests/wendy_reformulada/run.sh passage:caves         # em um mundo de cavernas
+```
+
+Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, instalado pela Steam em Ferramentas.
+
+| Suíte | O que confere |
+|---|---|
+| `abigail` | Invocação, dano, morte e elixires na Abigail |
+| `bond1`, `bond2` | Barra de Vínculo e os três golpes (partes de `bond.lua`) |
+| `drinks` | Elixires que a Wendy bebe |
+| `passage` | Lápides, custo, convites, lua cheia e urna |
+| `passage_scene` | Abigail na flor, viagem interrompida e preço mostrado |
+| `map_effects` | Mapa de destinos, efeitos e a cena da viagem |
+| `restart` | A rede de lápides sobrevive a reabrir o mundo |
+
+## Opções
+
+| Variável | Para quê | Padrão |
+|---|---|---|
+| `DST_SERVER` | Pasta do servidor dedicado | a da Steam em `E:` |
+| `JOBS` | Servidores ao mesmo tempo | 3 |
+| `LIMIT` | Segundos por servidor | 150 |
+| `WR_TEST_DIR` | Onde ficam os mundos e logs dos testes | pasta temporária |
+
+O script copia o mod e as suítes para a pasta `mods` do servidor dedicado e remove só o que ele mesmo copiou. O jogo e os seus mundos não são tocados.
+
+## O que os testes não veem
+
+O servidor não tem imagem, som nem fim de animação. O mapa é testado com uma tela simulada. O visual, uma partida com duas pessoas e lutas contra bosses precisam ser vistos no jogo.

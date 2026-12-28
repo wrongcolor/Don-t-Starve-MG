@@ -137,27 +137,29 @@ local function GetBodyBlock(player)
         or nil
 end
 
-local function GetTravelBlock(doer)
+local function GetTravelBlock(doer, ignore_cooldown)
     local traveler = doer.components.wr_traveler
     return traveler == nil and "NOTYOURS"
         or GetBodyBlock(doer)
         or traveler:WasHurtWithin(WR.PASSAGE_COMBAT_LOCK) and "COMBAT"
-        or traveler:GetCooldown() > 0 and "COOLDOWN"
+        or not ignore_cooldown and traveler:GetCooldown() > 0 and "COOLDOWN"
         or not doer.components.inventory:Has("ghostflower", 1) and "NOFLOWER"
         or nil
 end
 
 local function SayReason(player, reason)
     if player.components.talker ~= nil then
-        player.components.talker:Say(STRINGS.WR_PASSAGE.REASONS[reason])
+        player.components.talker:Say(reason == "COOLDOWN"
+            and G.subfmt(STRINGS.WR_PASSAGE.COOLDOWN_TIME, { time = math.ceil(player.components.wr_traveler:GetCooldown()) })
+            or STRINGS.WR_PASSAGE.REASONS[reason])
     end
 end
 
 --------------------------------------------------------------------------
 -- The trip (server)
 
-local function TeleportTo(inst, pos, radius)
-    local offset = G.FindWalkableOffset(pos, math.random() * G.TWOPI, radius, 8, true, false) or G.Vector3(0, 0, 0)
+local function TeleportTo(inst, pos, radius, angle)
+    local offset = G.FindWalkableOffset(pos, angle or math.random() * G.TWOPI, radius, 8, true, false) or G.Vector3(0, 0, 0)
     if inst.Physics ~= nil then
         inst.Physics:Teleport(pos.x + offset.x, 0, pos.z + offset.z)
     else
@@ -197,14 +199,19 @@ local function KillAbigail(trip)
         trip.abigail.Physics:Teleport(pos:Get())
         trip.abigail.sg:GoToState("wr_passage_death")
     else
-        PlaceApparition(trip, pos):PlayDeath()
+        local fx = PlaceApparition(trip, pos)
+        WR_FX.AbigailDeath(fx)
+        fx:DoTaskInTime(WR_FX.DEATH_FRAMES * FRAMES, fx.Remove)
     end
 end
 
 local function RebirthAbigail(trip, pos)
     local abigail = trip.abigail
     if not trip.abigail_out then
-        PlaceApparition(trip, pos):PlayRebirth()
+        local fx = PlaceApparition(trip, pos)
+        WR_FX.AbigailRebirth(fx)
+        fx.AnimState:PushAnimation("idle", false)
+        fx.AnimState:PushAnimation("dissipate", false)
     elseif abigail:IsValid() and abigail.sg:HasStateTag("wr_passage") then
         abigail.Physics:Teleport(pos:Get())
         -- A strong bond: she comes back scaring whatever waits there.
@@ -237,7 +244,8 @@ local function Arrive(inst, trip)
 
     local pos = trip.pos or trip.dest:GetPosition()
     trip.pos = pos
-    TeleportTo(inst, pos, 1.5)
+    -- The leader comes out in front of the gravestone, as the camera starts.
+    TeleportTo(inst, pos, 1.5, inst == trip.leader and -G.PI / 4 or nil)
     if inst.components.leader ~= nil then
         for follower in pairs(inst.components.leader.followers) do
             if follower ~= trip.abigail and not follower:IsInLimbo() and not (follower.components.follower ~= nil and follower.components.follower.noleashing) then
@@ -478,6 +486,8 @@ AddAction("WR_TRAVEL", STRINGS.WR_PASSAGE.ACTION_TRAVEL, function(act)
     SendModRPCToClient(GetClientModRPC(NS, "menu"), doer.userid, G.json.encode({
         id = passage.id,
         reason = GetTravelBlock(doer),
+        nextreason = GetTravelBlock(doer, true), -- once the rest is over
+        cooldown = doer.components.wr_traveler:GetCooldown(),
         rate = IsFullMoon() and "FULLMOON" or IsNight() and "NIGHT" or nil,
         dests = dests,
     }))
@@ -509,8 +519,16 @@ for _, sg in ipairs({ "wilson", "wilson_client" }) do
 end
 
 --------------------------------------------------------------------------
--- Abigail's death and rebirth. Going through her vanilla "dissipate" state
--- would count as recalling her, so she has her own states.
+-- The scene. It is cut from the vanilla rebirth at Wendy's own grave: in the
+-- ghost's half of it Abigail grieves, melts into the ground and comes back
+-- with her eyes closed; in Wendy's half the earth breaks and she rises.
+
+local CAMERA_DISTANCE = 16
+local LEAVE_TIME = 56           -- frames, of which the last 10 are dark
+local WENDY_FIRST_FRAME = 56    -- the ground breaks at 72
+local WENDY_SPEED = 1.35
+
+-- Abigail. Her vanilla "dissipate" state would count as recalling her.
 
 local DEATH_TIMEOUT = 6 -- in case Wendy never arrives (disconnected)
 
@@ -537,14 +555,13 @@ AddStategraphState("abigail", G.State{
 
     onenter = function(inst)
         LockAbigail(inst)
-        inst.AnimState:PlayAnimation("dissipate")
         WR_FX.AbigailDeath(inst)
         inst.sg:SetTimeout(DEATH_TIMEOUT)
     end,
 
     timeline =
     {
-        G.TimeEvent(24 * FRAMES, function(inst)
+        G.TimeEvent(WR_FX.DEATH_FRAMES * FRAMES, function(inst)
             inst:Hide()
         end),
     },
@@ -562,31 +579,43 @@ AddStategraphState("abigail", G.State{
 
     onenter = function(inst, scare)
         LockAbigail(inst)
-        inst:Hide()
         inst.sg.statemem.scare = scare
+        WR_FX.AbigailRebirth(inst)
+        inst.sg:SetTimeout(WR_FX.REBIRTH_FRAMES * FRAMES)
     end,
 
-    timeline =
-    {
-        -- The screen is still dark before this.
-        G.TimeEvent(10 * FRAMES, function(inst)
-            inst:Show()
-            inst.AnimState:PlayAnimation("appear")
-            WR_FX.AbigailRebirth(inst)
-        end),
-        G.TimeEvent(22 * FRAMES, function(inst)
-            inst.sg:GoToState(inst.sg.statemem.scare and "scare" or "idle")
-        end),
-    },
+    ontimeout = function(inst)
+        inst.sg:GoToState(inst.sg.statemem.scare and "scare" or "idle")
+    end,
 
     onexit = UnlockAbigail,
 })
 
---------------------------------------------------------------------------
--- Wendy watches her sister go, then sinks into the ground after her. Coming
--- out reuses the vanilla town portal exit, once Abigail is already there.
+-- The travelers.
 
 local COLLISION = G.COLLISION
+
+local function LockTraveler(inst)
+    inst.components.locomotor:Stop()
+    inst.Physics:Stop()
+    inst.Physics:SetCollisionMask(COLLISION.GROUND)
+    inst.components.health:SetInvincible(true)
+    if inst.components.playercontroller ~= nil then
+        inst.components.playercontroller:Enable(false)
+    end
+    inst:SetCameraDistance(CAMERA_DISTANCE)
+end
+
+local function UnlockTraveler(inst)
+    inst.Physics:SetCollisionMask(
+        COLLISION.WORLD, COLLISION.OBSTACLES, COLLISION.SMALLOBSTACLES, COLLISION.CHARACTERS, COLLISION.GIANTS)
+    inst.components.health:SetInvincible(false)
+    if inst.components.playercontroller ~= nil then
+        inst.components.playercontroller:Enable(true)
+    end
+    inst:SetCameraDistance()
+    inst:ScreenFade(true, .5)
+end
 
 AddStategraphState("wilson", G.State{
     name = "wr_passage_enter",
@@ -594,56 +623,62 @@ AddStategraphState("wilson", G.State{
 
     onenter = function(inst, trip)
         inst.sg.statemem.trip = trip
-        inst.components.locomotor:Stop()
-        inst.Physics:Stop()
-        inst.Physics:SetCollisionMask(COLLISION.GROUND)
-        inst.components.health:SetInvincible(true) -- the price is already paid
-        if inst.components.playercontroller ~= nil then
-            inst.components.playercontroller:Enable(false)
-        end
-
+        LockTraveler(inst)
         inst:ForceFacePoint(trip.originpos:Get())
-        inst.AnimState:PlayAnimation("idle_loop", true)
+        inst.AnimState:PlayAnimation("wendy_channel") -- eyes closed, hands together
+        inst.SoundEmitter:PlaySound("dontstarve/characters/wendy/wisper", "wr_whisper")
     end,
 
     timeline =
     {
-        G.TimeEvent(16 * FRAMES, function(inst)
-            inst.AnimState:PlayAnimation("townportal_enter_pre")
-            inst.sg.statemem.fx = SpawnPrefab("townportalsandcoffin_fx")
-            inst.sg.statemem.fx.Transform:SetPosition(inst.Transform:GetWorldPosition())
-            WR_FX.Dirt(inst.sg.statemem.fx)
-            WR_FX.Sink(inst)
+        G.TimeEvent((LEAVE_TIME - 10) * FRAMES, function(inst)
+            inst:ScreenFade(false, .25)
         end),
-        G.TimeEvent(24 * FRAMES, function(inst)
-            inst.DynamicShadow:Enable(false)
-        end),
-        G.TimeEvent(30 * FRAMES, function(inst)
-            inst:ScreenFade(false, .4)
-        end),
-        G.TimeEvent(34 * FRAMES, function(inst)
-            inst:Hide()
-        end),
-        G.TimeEvent(46 * FRAMES, function(inst)
+        G.TimeEvent(LEAVE_TIME * FRAMES, function(inst)
+            WR_FX.Leave(inst)
             Arrive(inst, inst.sg.statemem.trip)
-            inst.sg:GoToState("exittownportal_pre")
-            WR_FX.Dirt(inst.sg.statemem.fx)
-            WR_FX.Emerge(inst)
+            inst.sg:GoToState("wr_passage_exit")
         end),
     },
 
     onexit = function(inst)
-        if inst.sg.statemem.fx ~= nil then
-            inst.sg.statemem.fx:KillFX()
-        end
-        inst.Physics:SetCollisionMask(
-            COLLISION.WORLD, COLLISION.OBSTACLES, COLLISION.SMALLOBSTACLES, COLLISION.CHARACTERS, COLLISION.GIANTS)
-        inst.components.health:SetInvincible(false)
-        if inst.components.playercontroller ~= nil then
-            inst.components.playercontroller:Enable(true)
-        end
+        inst.SoundEmitter:KillSound("wr_whisper")
+        UnlockTraveler(inst)
+    end,
+})
+
+AddStategraphState("wilson", G.State{
+    name = "wr_passage_exit",
+    tags = { "doing", "busy", "nopredict", "nomorph", "nodangle", "nointerrupt" },
+
+    onenter = function(inst)
+        LockTraveler(inst)
+        inst.DynamicShadow:Enable(false)
+        inst.AnimState:OverrideSymbol("wormmovefx", "mole_build", "wormmovefx")
+        inst.AnimState:AddOverrideBuild("wendy_resurrect")
+        inst.AnimState:PlayAnimation("wendy_resurrect")
+        inst.AnimState:SetFrame(WENDY_FIRST_FRAME)
+        inst.AnimState:SetDeltaTimeMultiplier(WENDY_SPEED)
+        inst.SoundEmitter:PlaySound("meta5/abigail/abigail_wendy_revive_f50")
+        inst.sg:SetTimeout((172 - WENDY_FIRST_FRAME) / WENDY_SPEED * FRAMES)
+    end,
+
+    timeline =
+    {
+        G.TimeEvent((78 - WENDY_FIRST_FRAME) / WENDY_SPEED * FRAMES, function(inst)
+            inst.DynamicShadow:Enable(true)
+        end),
+    },
+
+    ontimeout = function(inst)
+        inst.sg:GoToState("idle")
+    end,
+
+    onexit = function(inst)
+        inst.AnimState:SetDeltaTimeMultiplier(1)
+        inst.AnimState:ClearOverrideBuild("wendy_resurrect")
+        inst.AnimState:ClearOverrideSymbol("wormmovefx")
         inst.DynamicShadow:Enable(true)
-        inst:Show()
-        inst:ScreenFade(true, .5)
+        UnlockTraveler(inst)
     end,
 })

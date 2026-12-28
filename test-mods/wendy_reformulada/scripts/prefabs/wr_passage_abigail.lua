@@ -1,16 +1,15 @@
 -- Abigail's look for a trip made while she rests in her flower. It has no
--- mind of its own: it plays one scene and goes away.
-local function PlayDeath(inst)
-    inst.AnimState:PlayAnimation("dissipate")
-    inst.SoundEmitter:PlaySound("dontstarve/ghost/ghost_girl_howl")
-end
+-- mind of its own: it plays one scene (WR_FX.AbigailDeath or AbigailRebirth) and
+-- goes away.
 
-local function PlayRebirth(inst)
-    inst.AnimState:PlayAnimation("appear")
-    inst.AnimState:PushAnimation("idle", false)
-    inst.AnimState:PushAnimation("dissipate", false)
-    inst.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/howl")
-end
+local assets =
+{
+    -- The whole scene's animations, whatever else is loaded.
+    Asset("ANIM", "anim/ghost_abigail_resurrect.zip"),
+    Asset("ANIM", "anim/wendy_resurrect.zip"),
+    Asset("ANIM", "anim/wendy_channel.zip"),
+    Asset("ANIM", "anim/mole_build.zip"),
+}
 
 local function CopyLook(inst, abigail)
     local skin = abigail:GetSkinBuild()
@@ -42,12 +41,10 @@ local function fn()
 
     inst.persists = false
     inst.CopyLook = CopyLook
-    inst.PlayDeath = PlayDeath
-    inst.PlayRebirth = PlayRebirth
     inst:ListenForEvent("animqueueover", inst.Remove)
     inst:DoTaskInTime(6, inst.Remove) -- animations stop while nobody is near
 
     return inst
 end
 
-return Prefab("wr_passage_abigail", fn, nil, { "abigail" })
+return Prefab("wr_passage_abigail", fn, assets, { "abigail" })

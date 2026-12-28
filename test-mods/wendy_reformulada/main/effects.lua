@@ -36,29 +36,27 @@ function WR_FX.SleepGrave(grave)
     At("attune_out_fx", grave)
 end
 
--- The town portal's sand, darkened into grave dirt.
-function WR_FX.Dirt(fx)
-    if fx ~= nil and fx:IsValid() then
-        fx.AnimState:SetMultColour(.42, .36, .4, 1)
-    end
-end
-
-function WR_FX.Sink(inst)
+-- Where a traveler was standing, seen by those who stay.
+function WR_FX.Leave(inst)
+    At("attune_out_fx", inst)
     At("ghostflower_spirit1_fx", inst)
-    Sound(inst, "dontstarve/ghost/ghost_haunt", .6)
 end
 
-function WR_FX.Emerge(inst)
-    At("attune_ghost_in_fx", inst)
+-- Both halves of Abigail's scene come from one vanilla animation: she grieves
+-- until frame 66, is gone by 77, and starts coming back at 79.
+WR_FX.DEATH_FRAMES = 47
+WR_FX.REBIRTH_FRAMES = 35
+
+function WR_FX.AbigailDeath(ghost)
+    ghost.AnimState:PlayAnimation("wendy_resurrect")
+    ghost.AnimState:SetFrame(30)
+    Sound(ghost, "dontstarve/ghost/ghost_girl_howl")
 end
 
-function WR_FX.AbigailDeath(abigail)
-    Sound(abigail, "dontstarve/ghost/ghost_girl_howl")
-end
-
-function WR_FX.AbigailRebirth(abigail)
-    On("abigail_rising_twinkles_fx", abigail)
-    Sound(abigail, "dontstarve/characters/wendy/abigail/howl")
+function WR_FX.AbigailRebirth(ghost)
+    ghost.AnimState:PlayAnimation("wendy_resurrect")
+    ghost.AnimState:SetFrame(79)
+    Sound(ghost, "dontstarve/characters/wendy/abigail/howl")
 end
 
 function WR_FX.Twin(wendy, abigail)

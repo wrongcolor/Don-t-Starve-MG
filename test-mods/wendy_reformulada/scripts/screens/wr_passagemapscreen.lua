@@ -6,6 +6,7 @@ local Text = require "widgets/text"
 local UIAnim = require "widgets/uianim"
 local Widget = require "widgets/widget"
 local TEMPLATES = require "widgets/redux/templates"
+local GetReason = require "wr_passagereason"
 
 local AIM_RADIUS = 36       -- pixels on a 720p screen
 local MARKER_SCALE = .5
@@ -16,7 +17,7 @@ local function ShortName(name)
     return name:utf8len() > MAX_NAME_LENGTH and name:utf8sub(1, MAX_NAME_LENGTH).."..." or name
 end
 
--- data: { reason, rate, dests = { { id, name, cost, ok, x, z } } }
+-- data: { reason, nextreason, cooldown, rate, dests = { { id, name, cost, ok, x, z } } }
 local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, onsleep, onlist)
     MapScreen._ctor(self, owner)
 
@@ -32,16 +33,12 @@ local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, 
     for i, dest in ipairs(data.dests) do
         local marker = markerroot:AddChild(Widget("wr_marker"))
         marker.dest = dest
-        marker.enabled = data.reason == nil and dest.ok
         marker.flower = marker:AddChild(UIAnim())
         marker.flower:SetScale(MARKER_SCALE)
         local anim = marker.flower:GetAnimState()
         anim:SetBank("roseglasses_minimap_indicator")
         anim:SetBuild("roseglasses_minimap_indicator")
         anim:PlayAnimation("idle", true)
-        if not marker.enabled then
-            anim:SetMultColour(.45, .45, .5, 1)
-        end
         marker.label = marker:AddChild(Text(CHATFONT_OUTLINE, 20, ShortName(dest.name).."\n"..dest.cost, UICOLOURS.WHITE))
         marker.label:SetPosition(0, -44)
         self.markers[i] = marker
@@ -67,8 +64,18 @@ local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, 
     self.listbutton = AddButton(0, S.LIST, onlist)
     self.cancelbutton = AddButton(240, S.CANCEL)
 
-    self:SetAimed(nil)
+    self:RefreshReason()
 end)
+
+function PassageMapScreen:RefreshReason()
+    self.reason = GetReason(self.data)
+    for _, marker in ipairs(self.markers) do
+        marker.enabled = self.reason == nil and marker.dest.ok
+        local shade = marker.enabled and 1 or .45
+        marker.flower:GetAnimState():SetMultColour(shade, shade, marker.enabled and 1 or .5, 1)
+    end
+    self:SetAimed(self.aimed)
+end
 
 function PassageMapScreen:Close()
     TheFrontEnd:PopScreen(self)
@@ -91,7 +98,7 @@ function PassageMapScreen:SetAimed(marker)
         TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_mouseover")
     end
 
-    local reason = self.data.reason ~= nil and S.REASONS[self.data.reason]
+    local reason = self.reason
         or marker ~= nil and not marker.dest.ok and S.REASONS.NOSANITY
         or nil
     self.subtitle:SetString(marker ~= nil
@@ -160,6 +167,9 @@ end
 function PassageMapScreen:OnUpdate(dt)
     PassageMapScreen._base.OnUpdate(self, dt)
     self:UpdateMarkers()
+    if self.reason ~= GetReason(self.data) then
+        self:RefreshReason()
+    end
 end
 
 function PassageMapScreen:Choose(marker)

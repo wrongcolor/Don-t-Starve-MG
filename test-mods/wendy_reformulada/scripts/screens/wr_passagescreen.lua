@@ -1,6 +1,7 @@
 local Screen = require "widgets/screen"
 local Text = require "widgets/text"
 local TEMPLATES = require "widgets/redux/templates"
+local GetReason = require "wr_passagereason"
 
 local ROW_HEIGHT = 52
 local MAX_NAME_LENGTH = 30
@@ -9,11 +10,12 @@ local function ShortName(name)
     return name:utf8len() > MAX_NAME_LENGTH and name:utf8sub(1, MAX_NAME_LENGTH).."..." or name
 end
 
--- data: { name, reason, rate, dests = { { id, name, cost, ok } } }
+-- data: { name, reason, nextreason, cooldown, rate, dests = { { id, name, cost, ok } } }
 local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
     Screen._ctor(self, "WRPassageScreen")
 
     local S = STRINGS.WR_PASSAGE
+    self.data = data
     local rows = math.max(1, #data.dests)
     local height = 150 + rows * ROW_HEIGHT
 
@@ -23,7 +25,7 @@ local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
     self.window = self.proot:AddChild(TEMPLATES.RectangleWindow(560 / .7, height / .7, S.TITLE))
 
     local y = height / 2 - 70
-    self.subtitle = self.proot:AddChild(Text(CHATFONT, 22, data.reason ~= nil and S.REASONS[data.reason] or S.CHOOSE, UICOLOURS.GREY))
+    self.subtitle = self.proot:AddChild(Text(CHATFONT, 22, "", UICOLOURS.GREY))
     self.subtitle:SetPosition(0, y)
     y = y - 42
 
@@ -35,9 +37,6 @@ local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
             ontravel(dest.id)
         end, label, { 500, 48 }))
         button:SetPosition(0, y)
-        if data.reason ~= nil or not dest.ok then
-            button:Disable()
-        end
         self.buttons[i] = button
         y = y - ROW_HEIGHT
     end
@@ -57,7 +56,26 @@ local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
     self.cancelbutton:SetPosition(125, y - 6)
 
     self.default_focus = self.cancelbutton
+    self:RefreshReason()
 end)
+
+function PassageScreen:RefreshReason()
+    self.reason = GetReason(self.data)
+    self.subtitle:SetString(self.reason or STRINGS.WR_PASSAGE.CHOOSE)
+    for i, button in ipairs(self.buttons) do
+        if self.reason == nil and self.data.dests[i].ok then
+            button:Enable()
+        else
+            button:Disable()
+        end
+    end
+end
+
+function PassageScreen:OnUpdate(dt)
+    if self.reason ~= GetReason(self.data) then
+        self:RefreshReason()
+    end
+end
 
 function PassageScreen:Close()
     TheFrontEnd:PopScreen(self)
