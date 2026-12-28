@@ -8,6 +8,8 @@ local DESCRIPTIONS = {
         GHOSTLYELIXIR_SPEED = "Faster, with a trail that slows enemies.",
         GHOSTLYELIXIR_SLOWREGEN = "Abigail heals with every strike.",
         GHOSTLYELIXIR_FASTREGEN = "Heals fast and cheats death once.",
+        GHOSTLYELIXIR_SHADOW = "Whoever dies cursed passes it on.",
+        GHOSTLYELIXIR_LUNAR = "Every few strikes burst with moonlight.",
     },
     pt = {
         GHOSTLYELIXIR_ATTACK = "Abigail bate forte até de dia.",
@@ -16,6 +18,8 @@ local DESCRIPTIONS = {
         GHOSTLYELIXIR_SPEED = "Mais rápida, com rastro que atrasa inimigos.",
         GHOSTLYELIXIR_SLOWREGEN = "Abigail se cura a cada golpe.",
         GHOSTLYELIXIR_FASTREGEN = "Cura rápido e evita a morte uma vez.",
+        GHOSTLYELIXIR_SHADOW = "Quem morre amaldiçoado passa adiante.",
+        GHOSTLYELIXIR_LUNAR = "A cada poucos golpes, explode em luar.",
     },
 }
 
@@ -28,21 +32,25 @@ end
 local DRINKS = {
     en = {
         GHOSTLYELIXIR_ATTACK = "If I drink it, I'll see in the dark and strike harder beside her.",
-        GHOSTLYELIXIR_RETALIATION = "If I drink it, whoever hurts me gets it back twofold.",
-        GHOSTLYELIXIR_SHIELD = "If I drink it, it stops a blow and Abigail steps in for me.",
+        GHOSTLYELIXIR_RETALIATION = "If I drink it, small spirits will hunt whoever hurts me.",
+        GHOSTLYELIXIR_SHIELD = "If I drink it, the pain only comes later. Unless I kill it first.",
         GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground.",
         GHOSTLYELIXIR_SLOWREGEN = "If I drink it, every strike closes one of my wounds.",
         GHOSTLYELIXIR_FASTREGEN = "If I drink it, it heals me. And death will have to come back later.",
         GHOSTLYELIXIR_REVIVE = "If I drink it, I'll feel closer to Abigail.",
+        GHOSTLYELIXIR_SHADOW = "If I drink it, my shadow will strike with me. Like a twin.",
+        GHOSTLYELIXIR_LUNAR = "If I drink it, I'll have a moon of my own. Until it falls.",
     },
     pt = {
         GHOSTLYELIXIR_ATTACK = "Se eu beber, enxergo no escuro e bato mais forte ao lado dela.",
-        GHOSTLYELIXIR_RETALIATION = "Se eu beber, quem me ferir recebe em dobro.",
-        GHOSTLYELIXIR_SHIELD = "Se eu beber, ele segura um golpe e a Abigail entra na frente.",
+        GHOSTLYELIXIR_RETALIATION = "Se eu beber, espíritos vão caçar quem me ferir.",
+        GHOSTLYELIXIR_SHIELD = "Se eu beber, a dor só chega depois. A não ser que eu mate primeiro.",
         GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão.",
         GHOSTLYELIXIR_SLOWREGEN = "Se eu beber, cada golpe meu fecha uma ferida.",
         GHOSTLYELIXIR_FASTREGEN = "Se eu beber, ele me cura. E a morte vai ter que voltar depois.",
         GHOSTLYELIXIR_REVIVE = "Se eu beber, me sinto mais perto da Abigail.",
+        GHOSTLYELIXIR_SHADOW = "Se eu beber, minha sombra bate comigo. Como uma gêmea.",
+        GHOSTLYELIXIR_LUNAR = "Se eu beber, terei uma lua só minha. Até ela cair.",
     },
 }
 

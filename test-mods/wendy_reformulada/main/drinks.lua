@@ -6,6 +6,8 @@ local TUNING = G.TUNING
 local GetTime = G.GetTime
 local SpawnPrefab = G.SpawnPrefab
 
+table.insert(PrefabFiles, "wr_elixir_fx")
+
 local NO_TAGS = { "INLIMBO", "notarget", "noattack", "wall", "player", "companion", "playerghost" }
 
 -- fn(tunings, buff, wendy) edits a copy of the elixir's settings before the
@@ -30,6 +32,8 @@ local function OnWendyDrink(name, fn)
         end
     end)
 end
+
+WR_OnWendyDrink = OnWendyDrink -- also used by main/superdrinks.lua
 
 local function Chain(first, second)
     return function(...)
@@ -68,87 +72,180 @@ OnWendyDrink("speed", function(tunings)
 end)
 
 --------------------------------------------------------------------------
--- Unyielding Draught and Distilled Vengeance: the vanilla one-hit shield,
--- recharged by the wreath, with a different answer when it blocks.
+-- Helpers, also used by main/superdrinks.lua.
 
-local function GetWreath(wendy)
-    local hat = wendy.components.inventory:GetEquippedItem(G.EQUIPSLOTS.HEAD)
-    return hat ~= nil and hat.components.rechargeable ~= nil and hat or nil
-end
-
-local function RaiseShield(wendy)
-    wendy.components.health.externalreductionmodifiers:SetModifier(wendy, TUNING.GHOSTLYELIXIR_PLAYER_SHIELD_REDUCTION, "forcefield")
-end
-
-local function LowerShield(wendy)
-    wendy.components.health.externalreductionmodifiers:RemoveModifier(wendy, "forcefield")
-end
-
-local function MakeShield(tunings, recharge, onblock)
-    tunings.DURATION_PLAYER = WR.DRINK_SHIELD_TIME
-    tunings.ONAPPLY_PLAYER = function(buff, wendy)
-        local hat = GetWreath(wendy)
-        if hat == nil or hat.components.rechargeable:IsCharged() then
-            RaiseShield(wendy)
-        end
-        buff.recharge = function() RaiseShield(wendy) end -- called by the wreath
-        buff:ListenForEvent("attacked", function(_, data)
-            local hat = GetWreath(wendy)
-            if hat == nil or not hat.components.rechargeable:IsCharged()
-                or not G.ShouldProcOnAttackedOrBlocked(wendy, wendy, data) then
-                return
-            end
-            LowerShield(wendy)
-            hat.components.rechargeable:Discharge(recharge)
-            wendy:AddChild(SpawnPrefab("elixir_player_forcefield"))
-            wendy.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/on")
-            onblock(wendy, data.attacker, math.min(TUNING.GHOSTLYELIXIR_PLAYER_SHIELD_REDUCTION, data.damage or 0))
-        end, wendy)
-    end
-    tunings.ONDETACH_PLAYER = function(_, wendy)
-        LowerShield(wendy)
-    end
-end
-
--- Whoever is already fighting Wendy or her friends. Neutral creatures nearby
--- are left out of it.
-local function ForEachFoe(wendy, radius, attacker, fn)
-    local x, y, z = wendy.Transform:GetWorldPosition()
-    for _, v in ipairs(G.TheSim:FindEntities(x, y, z, radius, { "_combat", "_health" }, NO_TAGS)) do
+-- Whoever is already fighting Wendy or her friends, around a point. Neutral
+-- creatures nearby are left out of it. `always` counts even if it isn't.
+local function ForEachFoe(wendy, pos, radius, always, fn)
+    for _, v in ipairs(G.TheSim:FindEntities(pos.x, 0, pos.z, radius, { "_combat", "_health" }, NO_TAGS)) do
         local target = v.components.combat ~= nil and v.components.combat.target or nil
         if v:IsValid() and not v.components.health:IsDead()
-            and (v == attacker or target ~= nil and (target.isplayer or wendy.components.combat:IsAlly(target)))
+            and (v == always or target ~= nil and (target.isplayer or wendy.components.combat:IsAlly(target)))
             and wendy.components.combat:CanTarget(v) and not wendy.components.combat:IsAlly(v) then
             fn(v)
         end
     end
 end
+WR_ForEachFoe = ForEachFoe
 
--- Abigail steps in: what was after Wendy goes after her, except bosses.
-OnWendyDrink("shield", function(tunings)
-    MakeShield(tunings, WR.DRINK_SHIELD_RECHARGE, function(wendy, attacker)
-        local abigail = WR_GetAbigail(wendy)
-        if abigail == nil or abigail:HasTag("notarget") or not abigail:IsNear(wendy, WR.DRINK_GUARD_RANGE) then
-            return
+-- fn() when either sister kills something that could fight.
+local function OnSistersKill(buff, wendy, fn)
+    buff:ListenForEvent("entity_death", function(_, data)
+        local killer = data ~= nil and data.afflicter or nil
+        if killer ~= nil and data.inst ~= nil and data.inst.components.combat ~= nil
+            and (killer == wendy or killer:HasTag("abigail") and killer._playerlink == wendy) then
+            fn()
         end
-        ForEachFoe(wendy, WR.TAUNT_RADIUS, attacker, function(foe)
-            if not foe:HasTag("epic") and foe.components.combat.target == wendy then
-                foe.components.combat:SetTarget(abigail)
+    end, G.TheWorld)
+end
+
+--------------------------------------------------------------------------
+-- Unyielding Draught: the pain comes later. Most of each blow becomes a debt
+-- paid little by little, nothing makes her flinch, and a kill forgives
+-- whatever is left. Paying never kills her.
+
+local DEBT_TICK = .5
+
+local function SetDebt(wendy, debt)
+    wendy.wr_debt = debt > 0 and debt or nil
+    if wendy.wr_debt == nil then
+        if wendy.wr_debt_task ~= nil then
+            wendy.wr_debt_task:Cancel()
+            wendy.wr_debt_task = nil
+        end
+        wendy.components.colouradder:PopColour("wr_debt")
+        return
+    end
+    -- The more she owes, the redder she gets.
+    local shade = math.min(1, debt / WR.DRINK_DEBT_FULL_COLOUR)
+    wendy.components.colouradder:PushColour("wr_debt", .15 + .35 * shade, 0, .05 + .15 * shade, 0)
+end
+
+local function PayDebt(wendy)
+    local health = wendy.components.health
+    if health:IsDead() or wendy:HasTag("playerghost") then
+        SetDebt(wendy, 0)
+        return
+    end
+    local due = math.min(wendy.wr_debt, wendy.wr_debt_rate * DEBT_TICK)
+    SetDebt(wendy, wendy.wr_debt - due)
+    local payable = math.min(due, health.currenthealth - 1)
+    if payable > 0 then
+        health:DoDelta(-payable, true, "wr_debt", nil, nil, true)
+    end
+end
+
+local function AddDebt(wendy, amount)
+    SetDebt(wendy, (wendy.wr_debt or 0) + amount)
+    wendy.wr_debt_rate = wendy.wr_debt / WR.DRINK_DEBT_TIME
+    if wendy.wr_debt_task == nil then
+        wendy.wr_debt_task = wendy:DoPeriodicTask(DEBT_TICK, PayDebt)
+    end
+end
+
+OnWendyDrink("shield", function(tunings)
+    tunings.DURATION_PLAYER = WR.DRINK_UNYIELDING_TIME
+    tunings.ONAPPLY_PLAYER = function(buff, wendy)
+        wendy.wr_unyielding = true
+        OnSistersKill(buff, wendy, function()
+            if wendy.wr_debt ~= nil then
+                SetDebt(wendy, 0)
+                wendy:AddChild(SpawnPrefab("elixir_player_forcefield"))
+                wendy.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/on")
             end
         end)
-    end)
+    end
+    -- What she already owes is still paid.
+    tunings.ONDETACH_PLAYER = function(_, wendy)
+        wendy.wr_unyielding = nil
+    end
 end)
 
--- The blow goes back, stronger, to everyone fighting her.
+AddPrefabPostInit("wendy", function(inst)
+    if not G.TheWorld.ismastersim then
+        return
+    end
+    -- After Shared Mourning took Abigail's part (main/bond.lua).
+    local health = inst.components.health
+    local _deltamodifierfn = health.deltamodifierfn
+    health.deltamodifierfn = function(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb, ...)
+        if _deltamodifierfn ~= nil then
+            amount = _deltamodifierfn(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb, ...)
+        end
+        if inst.wr_unyielding and amount < 0 and not overtime and not ignore_absorb
+            and (afflicter ~= nil or cause == "NIL" or cause == "DARKNESS") then -- the last two are Charlie
+            AddDebt(inst, -amount * WR.DRINK_DEBT_SHARE)
+            amount = amount * (1 - WR.DRINK_DEBT_SHARE)
+        end
+        return amount
+    end
+end)
+
+-- The tag only for as long as the vanilla handler reads it: it then plays the
+-- sounds without the flinch.
+AddStategraphPostInit("wilson", function(sg)
+    for event, tag in pairs({ attacked = "nostunlock", knockback = "nointerrupt" }) do
+        local handler = sg.events[event]
+        if handler ~= nil then
+            local _fn = handler.fn
+            handler.fn = function(inst, ...)
+                if not inst.wr_unyielding or inst.sg:HasStateTag(tag) then
+                    return _fn(inst, ...)
+                end
+                local state = inst.sg.currentstate
+                inst.sg:AddStateTag(tag)
+                _fn(inst, ...)
+                if inst.sg.currentstate == state then
+                    inst.sg:RemoveStateTag(tag)
+                end
+            end
+        end
+    end
+end)
+
+--------------------------------------------------------------------------
+-- Distilled Vengeance: spirits circle her. Whoever hurts her is hunted down by
+-- one. They come back with time, or at once when the sisters kill.
+
 OnWendyDrink("retaliation", function(tunings)
-    MakeShield(tunings, WR.DRINK_VENGEANCE_RECHARGE, function(wendy, attacker, blocked)
-        local damage = math.max(WR.DRINK_VENGEANCE_MIN, blocked * WR.DRINK_VENGEANCE_MULT)
-        ForEachFoe(wendy, WR.DRINK_VENGEANCE_RADIUS, attacker, function(foe)
-            -- Visual only: without a retaliation target it deals no damage.
-            SpawnPrefab("abigail_retaliation").Transform:SetPosition(foe.Transform:GetWorldPosition())
-            foe.components.combat:GetAttacked(wendy, damage)
-        end)
-    end)
+    tunings.DURATION_PLAYER = WR.DRINK_SPIRITS_TIME
+    tunings.ONAPPLY_PLAYER = function(buff, wendy)
+        local spirits = SpawnPrefab("wr_spirits")
+        spirits.entity:SetParent(wendy.entity)
+        spirits.count:set(WR.DRINK_SPIRITS_MAX)
+        buff.wr_spirits = spirits
+
+        local function Return()
+            spirits.count:set(math.min(WR.DRINK_SPIRITS_MAX, spirits.count:value() + 1))
+        end
+        buff:DoPeriodicTask(WR.DRINK_SPIRIT_RETURN, Return)
+        OnSistersKill(buff, wendy, Return)
+
+        buff:ListenForEvent("attacked", function(_, data)
+            local attacker = data ~= nil and not data.redirected and data.attacker or nil
+            if attacker == nil or attacker == wendy or spirits.count:value() <= 0 or not attacker:IsValid()
+                or attacker.components.combat == nil or attacker.components.health == nil
+                or not wendy.components.combat:CanTarget(attacker)
+                or wendy.components.combat:IsAlly(attacker) then
+                return
+            end
+            spirits.count:set(spirits.count:value() - 1)
+            local spirit = SpawnPrefab("wr_spirit")
+            spirit.Transform:SetPosition(wendy.Transform:GetWorldPosition())
+            spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/on")
+            spirit:Chase(attacker, function(target)
+                -- Visual only: without a retaliation target it deals no damage.
+                SpawnPrefab("abigail_retaliation").Transform:SetPosition(target.Transform:GetWorldPosition())
+                spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/retaliation_fx")
+                target.components.combat:GetAttacked(wendy:IsValid() and wendy or spirit, WR.DRINK_SPIRIT_DAMAGE)
+            end)
+        end, wendy)
+    end
+    tunings.ONDETACH_PLAYER = function(buff)
+        if buff.wr_spirits ~= nil and buff.wr_spirits:IsValid() then
+            buff.wr_spirits:Remove()
+        end
+    end
 end)
 
 --------------------------------------------------------------------------

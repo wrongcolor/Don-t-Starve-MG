@@ -33,13 +33,14 @@ WR = {
     DRINK_NOSTRUM_DAMAGE_MULT = 1.25,   -- she normally deals 0.75
     DRINK_NOSTRUM_WINDOW_MULT = 2,      -- on BOND_WINDOW
     DRINK_SPEED_MULT = 1.15,
-    DRINK_SHIELD_TIME = 240,            -- vanilla 120, both shields
-    DRINK_SHIELD_RECHARGE = 6,          -- vanilla 10
-    DRINK_GUARD_RANGE = 15,             -- how close Abigail must be to step in
-    DRINK_VENGEANCE_RECHARGE = 10,
-    DRINK_VENGEANCE_MULT = 2,           -- of what the shield blocked (up to 50)
-    DRINK_VENGEANCE_MIN = 40,
-    DRINK_VENGEANCE_RADIUS = 5,
+    DRINK_UNYIELDING_TIME = 240,        -- vanilla 120, a one-hit shield
+    DRINK_DEBT_SHARE = 0.75,            -- of each blow, paid later
+    DRINK_DEBT_TIME = 10,               -- seconds to pay, from the last blow
+    DRINK_DEBT_FULL_COLOUR = 60,
+    DRINK_SPIRITS_TIME = 240,           -- vanilla 120, a one-hit shield
+    DRINK_SPIRITS_MAX = 3,              -- the prefab draws 3 at most
+    DRINK_SPIRIT_DAMAGE = 60,
+    DRINK_SPIRIT_RETURN = 15,
     DRINK_LEECH_TIME = 240,             -- vanilla: 20 health over 20 seconds
     DRINK_LEECH_HEAL = 2,
     DRINK_LEECH_INTERVAL = 1,
@@ -47,6 +48,32 @@ WR = {
     DRINK_WARD_PERCENT = 0.25,
     DRINK_WARD_INVINCIBLE_TIME = 1,
     DRINK_EXPERIENCE_BOND = 50,
+
+    -- Super elixirs: darkness, on Wendy and then on Abigail
+    DRINK_TWIN_TIME = 480,
+    DRINK_TWIN_MULT = 0.5,              -- of Wendy's blow, as planar damage
+    DRINK_TWIN_MIN = 10,
+    DRINK_TWIN_DELAY = 0.4,
+    DRINK_TWIN_INTERVAL = 0.3,
+    DRINK_TWIN_CURSE_TIME = 4,
+    CURSE_SPREAD_RADIUS = 6,
+    CURSE_SPREAD_DAMAGE = 20,           -- planar
+    CURSE_SPREAD_TIME = 8,
+    CURSE_SPREAD_DELAY = 0.25,
+
+    -- Super elixirs: light, on Wendy and then on Abigail
+    DRINK_MOON_TIME = 240,
+    DRINK_MOON_HITS = 15,               -- from either sister
+    DRINK_MOON_RADIUS = 4,
+    DRINK_MOON_DAMAGE = 80,             -- planar, when it falls
+    DRINK_MOONLIGHT_TIME = 8,
+    DRINK_MOONLIGHT_DAMAGE = 10,        -- planar, per second
+    DRINK_MOONLIGHT_HEAL_WENDY = 3,
+    DRINK_MOONLIGHT_HEAL_ABIGAIL = 15,
+    BURST_BLOWS = 5,
+    BURST_BLOWS_GESTALT = 3,            -- she attacks less often in that form
+    BURST_RADIUS = 4,
+    BURST_DAMAGE = 40,                  -- planar
 
     -- Passage of the Dead (distances in world units, 4 per turf)
     PASSAGE_MAX_GRAVES = 6,

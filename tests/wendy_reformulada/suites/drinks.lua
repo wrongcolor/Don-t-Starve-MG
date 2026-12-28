@@ -40,24 +40,32 @@ local function run()
     check("nostrum ends clean", near(c.externaldamagemultipliers:Get(), m0) and b.window_mult == nil and not w:HasDebuff("ghostvision_buff"), c.externaldamagemultipliers:Get())
     -- vigor
     local l = w.components.locomotor; check("vigor 1.15 and rough ground", near(l:ExternalSpeedMultiplier(), 1.15) and w:HasTag("vigorbuff"), l:ExternalSpeedMultiplier())
-    -- shield
+    -- unyielding: 25% now, 75% over 10 s
     bf = drink(w, "shield"); check("vigor ends clean", near(l:ExternalSpeedMultiplier(), 1) and not w:HasTag("vigorbuff"), l:ExternalSpeedMultiplier())
-    check("shield lasts 4 min", near(left(bf), 240, 1), left(bf))
-    for _, s in ipairs({ s1, s2, boss }) do s.components.combat:SetTarget(w) end; h:SetPercent(1); local h0 = h.currenthealth
-    hit(40); check("shield blocks 40", h.currenthealth == h0, h0 - h.currenthealth)
-    check("abigail steps in", s1.components.combat.target == a and s2.components.combat.target == a and boss.components.combat.target == w, tostring(s2.components.combat.target))
-    hit(10); check("down until recharged", near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth)
-    Sleep(5); h0 = h.currenthealth; hit(10); check("still down at 5 s", near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth)
-    Sleep(1.3); h0 = h.currenthealth; hit(70); check("back at 6 s, blocks 50 of 70", near(h0 - h.currenthealth, 20, .1), h0 - h.currenthealth)
-    -- vengeance, drunk while the wreath recharges
-    bf = drink(w, "retaliation"); h0 = h.currenthealth; hit(10); check("new dose doesn't skip the recharge", near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth)
-    hat.components.rechargeable:SetCharge(180); h:SetPercent(1); heal(); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w); boss.components.combat:SetTarget(nil); neutral.components.combat:SetTarget(nil)
-    h0 = h.currenthealth; hit(45); check("vengeance: 45 blocked, 90 back", h.currenthealth == h0 and near(lost(s1), 90, .5) and near(lost(s2), 90, .5), lost(s1) .. " " .. lost(s2))
-    Sleep(1); check("vengeance: once, neutral untouched", near(lost(s1), 90, .5) and lost(neutral) == 0, lost(s1) .. " " .. lost(neutral))
-    hat.components.rechargeable:SetCharge(180); heal(); hit(5); check("vengeance: at least 40", near(lost(s1), 40, .5), lost(s1))
+    check("unyielding lasts 4 min", near(left(bf), 240, 1), left(bf)); h:SetPercent(1); w.sg:GoToState("idle"); Sleep(.1); local h0 = h.currenthealth
+    hit(40); check("unyielding: 10 of 40 now", near(h0 - h.currenthealth, 10, .1) and near(w.wr_debt, 30, .1), h0 - h.currenthealth)
+    check("no flinch", w.sg.currentstate.name == "idle" and not w.sg:HasStateTag("nostunlock"), w.sg.currentstate.name)
+    w:PushEvent("knockback", { knocker = s1, radius = 3 }); Sleep(.1); check("no knockback", w.sg.currentstate.name == "idle" and not w.sg:HasStateTag("nointerrupt"), w.sg.currentstate.name)
+    Sleep(5); check("half paid at 5 s", near(h0 - h.currenthealth, 25, 2.5), h0 - h.currenthealth)
+    Sleep(6); check("all paid, once", near(h0 - h.currenthealth, 40, .2) and w.wr_debt == nil and w.wr_debt_task == nil, h0 - h.currenthealth)
+    h0 = h.currenthealth; hit(40); local prey = dummy("spider", 4); prey.components.health:SetVal(1); prey.components.combat:GetAttacked(s1, 9999); check("somebody else's kill forgives nothing", w.wr_debt ~= nil, w.wr_debt)
+    prey = dummy("spider", 4); prey.components.combat:GetAttacked(w, 99999); check("her kill forgives it", w.wr_debt == nil, w.wr_debt); Sleep(1); check("nothing more to pay", near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth)
+    hit(40); prey = dummy("spider", 4); prey.components.combat:GetAttacked(a, 99999); check("abigail's kill too", w.wr_debt == nil, w.wr_debt)
+    h:SetVal(12); hit(40); h:SetVal(5); Sleep(11); check("paying never kills", near(h.currenthealth, 1, .1) and not h:IsDead() and w.wr_debt == nil, h.currenthealth)
+    h:SetPercent(1); h0 = h.currenthealth; h:DoDelta(-10, nil, "hunger"); check("hunger isn't a blow", near(h0 - h.currenthealth, 10, .1) and w.wr_debt == nil, h0 - h.currenthealth)
+    hit(40); h0 = h.currenthealth
+    -- vengeance
+    bf = drink(w, "retaliation"); check("debt outlives the elixir", w.wr_debt ~= nil and not w.wr_unyielding, w.wr_debt); Sleep(11); check("and is paid", w.wr_debt == nil and near(h0 - h.currenthealth, 30, .2), h0 - h.currenthealth)
+    local sp = bf.wr_spirits; local function n() return sp.count:value() end; check("three spirits, 4 min", n() == 3 and near(left(bf), 229, 2), n())
+    heal(); h:SetPercent(1); h0 = h.currenthealth; w.sg:GoToState("idle"); hit(10); check("the blow still hurts, one leaves", near(h0 - h.currenthealth, 10, .1) and n() == 2, n())
+    Sleep(1.5); check("it hits the attacker for 60, only it", near(lost(s1), 60, .5) and lost(s2) == 0 and lost(neutral) == 0, lost(s1) .. " " .. lost(s2))
+    local far = dummy("spider", 14); c:GetAttacked(far, 5); Sleep(2.5); check("follows a far attacker", near(lost(far), 60, .5), lost(far)); far:Remove(); sp.count:set(1)
+    hit(5); check("none left", n() == 0, n()); Sleep(1.5); check("empty: no extra spirit", near(lost(s1), 120, .5), lost(s1))
+    prey = dummy("spider", 4); prey.components.combat:GetAttacked(w, 99999); check("a kill brings one back", n() == 1, n())
+    c:GetAttacked(w, 1); c:GetAttacked(a, 1); check("not against herself or abigail", n() == 1, n()); Sleep(15.2); check("one comes back by itself", n() >= 2 and n() <= 3, n())
     -- wreath off
-    hat.components.rechargeable:SetCharge(180); w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
-    check("wreath off ends it", not w:HasDebuff("elixir_buff") and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat)
+    w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
+    check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat)
     -- leech
     bf = drink(w, "slowregen"); h:SetPercent(.5); h0 = h.currenthealth; Sleep(2.1); check("leech: nothing at rest", h.currenthealth == h0 and near(left(bf), 238, 1.5), h.currenthealth - h0)
     s1.components.combat:GetAttacked(w, 1); s2.components.combat:GetAttacked(w, 1); check("leech: 2 per hit, once a second", near(h.currenthealth - h0, 2), h.currenthealth - h0)
@@ -79,7 +87,7 @@ local function run()
     oh:SetPercent(.5); bf = drink(o, "slowregen"); h0 = oh.currenthealth; Sleep(3.1); check("wilson: vanilla regen", near(oh.currenthealth - h0, 3, 1.1) and near(left(bf), 17, 1.5), oh.currenthealth - h0)
     bf = drink(o, "shield"); check("wilson: vanilla shield", near(left(bf), 120, 1), left(bf)); drink(o, "speed"); check("wilson: no extra speed", near(o.components.locomotor:ExternalSpeedMultiplier(), 1), "")
     drink(o, "fastregen"); oh:DoDelta(-9999, nil, "test", true, nil, true); check("wilson: no ward", oh:IsDead(), "")
-    check("examine text", G.STRINGS.CHARACTERS.WENDY.DESCRIBE.GHOSTLYELIXIR_SHIELD:find("Abigail") ~= nil, G.STRINGS.CHARACTERS.WENDY.DESCRIBE.GHOSTLYELIXIR_SHIELD)
+    check("examine text", G.STRINGS.CHARACTERS.WENDY.DESCRIBE.GHOSTLYELIXIR_SHIELD:find("later") ~= nil, G.STRINGS.CHARACTERS.WENDY.DESCRIBE.GHOSTLYELIXIR_SHIELD)
     h:DoDelta(-9999, nil, "test", true, nil, true); check("no elixir: dies normally", h:IsDead(), "")
     print("WRTEST DONE")
 end

@@ -1,7 +1,7 @@
 name = "Wendy Reformulada"
 description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre as lápides que você construir e uma barra de Vínculo que paga três golpes em dupla."
 author = "wrongcolor"
-version = "0.5.2"
+version = "0.6.0"
 
 api_version = 10
 
