@@ -261,7 +261,7 @@ local function ApplyElixir(elixir, giver, target)
     if not target:DebuffsEnabled() or G.IsEntityDeadOrGhost(target) then
         return
     end
-    if elixir.buff_prefab == "ghostlyelixir_revive_buff" then -- over at once, takes no place
+    if elixir.buff_prefab == "ghostlyelixir_revive_buff" and not target:HasTag("abigail") then -- on Wendy it is over at once and takes no place
         local buff = target:AddDebuff("wr_revive_elixir", elixir.buff_prefab) and Raw(target, "wr_revive_elixir") or nil
         if buff ~= nil then
             buff:buff_skill_modifier_fn(giver, target)

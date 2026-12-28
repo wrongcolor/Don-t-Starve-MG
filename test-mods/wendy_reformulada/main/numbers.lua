@@ -5,7 +5,11 @@ WR = {
     SUMMON_TIME = 1,                -- seconds Wendy is busy casting
 
     -- Nightshade Nostrum
-    NOSTRUM_MIN_DAMAGE = 30,
+    NOSTRUM_DAMAGE = 50,            -- at any hour
+
+    -- Her shield. Vanilla only raises it after a blow has already hurt.
+    SHIELD_REST = 5,                -- seconds from one blow met by the shield to the next
+    SHIELD_REST_UNYIELDING = 2.5,   -- with Unyielding Draught
 
     -- Distilled Vengeance
     VENGEANCE_MAX_DAMAGE = 150,
@@ -38,10 +42,22 @@ WR = {
     FLOWERS_PERIOD = 5,             -- seconds between two
     FLOWERS_REVIVE = 0.25,          -- health for each one left when she would die
 
+    -- Ghastly Experience
+    EXPERIENCE_TIME = 240,          -- vanilla: over at once
+    EXPERIENCE_COST = 150,          -- damage the sisters deal for each level
+    EXPERIENCE_LEVELS = 5,
+    EXPERIENCE_DAMAGE = 0.08,       -- more for each level
+    EXPERIENCE_SIZE = 0.06,         -- the same, for her size and her reach
+    EXPERIENCE_HOWL_PERIOD = 12,    -- fully grown, in combat
+    EXPERIENCE_HOWL_DAMAGE = 60,
+    EXPERIENCE_HOWL_RADIUS = 7,
+    EXPERIENCE_HOWL_PANIC = 2,      -- seconds, not on bosses
+
     -- Elixirs Wendy drinks herself
     DRINK_NOSTRUM_DAMAGE_MULT = 1.25,   -- she normally deals 0.75
     DRINK_NOSTRUM_WINDOW_MULT = 2,      -- on BOND_WINDOW
     DRINK_SPEED_MULT = 1.15,
+    DRINK_SPEED_WORK_MULT = 2,          -- chopping, mining and hammering
     DRINK_UNYIELDING_TIME = 240,        -- vanilla 120, a one-hit shield
     DRINK_DEBT_SHARE = 0.75,            -- of each blow, paid later
     DRINK_DEBT_TIME = 10,               -- seconds to pay, from the last blow
@@ -86,6 +102,11 @@ WR = {
     BURST_BLOWS_GESTALT = 3,            -- she attacks less often in that form
     BURST_RADIUS = 4,
     BURST_DAMAGE = 40,                  -- planar
+
+    -- Decorated gravestones
+    GRAVE_FLOWER_TIME = 300,        -- seconds for each Mourning Glory
+    GRAVE_FLOWER_RADIUS = 2,        -- one lying this close grows instead
+    FRIEND_MAX = 3,                 -- ghosts following each Wendy
 
     -- Passage of the Dead (distances in world units, 4 per turf)
     PASSAGE_MAX_GRAVES = 6,
@@ -137,6 +158,7 @@ for _, name in ipairs({
     "DAY_DAMAGE",
     "MAX_ELIXIRS", "DRINK_TWIN_COST", "DRINK_TWIN_MAX", "DRINK_MOON_DAMAGE", "DRINK_MOON_TIME_TO_FALL",
     "PASSAGE_MAX_GRAVES", "PASSAGE_COOLDOWN", "PASSAGE_SANITY_MULT",
+    "FRIEND_MAX",
 }) do
     local value = GetModConfigData(name)
     if value ~= nil then

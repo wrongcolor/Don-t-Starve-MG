@@ -79,6 +79,9 @@ local function run()
     w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
     check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat); place(s1, 2, 0); place(s2, 2, 2); place(boss, -4, 2)
     -- experience
+    local wm = w.components.workmultiplier; drink(w, "speed"); local tree = Spawn("evergreen_tall"); tree.Transform:SetPosition(ox + 2, 0, oz + 2); local left0 = tree.components.workable.workleft; local axe = Spawn("axe"); w.components.inventory:Equip(axe)
+    G.BufferedAction(w, tree, G.ACTIONS.CHOP, axe):Do(); check("vigor: two blows in one on a tree", left0 - tree.components.workable.workleft == 2, left0 - tree.components.workable.workleft); check("and on rocks", wm:GetMultiplier(G.ACTIONS.MINE) == 2 and wm:GetMultiplier(G.ACTIONS.HAMMER) == 2, wm:GetMultiplier(G.ACTIONS.MINE))
+    w:RemoveDebuff("elixir_buff"); w:RemoveDebuff("elixir_buff_2"); w:RemoveDebuff("elixir_buff_3"); Sleep(.2); left0 = tree.components.workable.workleft; G.BufferedAction(w, tree, G.ACTIONS.CHOP, axe):Do(); check("back to one", left0 - tree.components.workable.workleft == 1 and wm:GetMultiplier(G.ACTIONS.MINE) == 1, left0 - tree.components.workable.workleft); tree:Remove(); axe:Remove()
     b:Set(20); drink(w, "revive"); check("experience: +50 bond", b:Get() == 70, b:Get()); Sleep(2); check("not fading yet", b:Get() == 70, b:Get())
     -- other characters
     local o = player("wilson", "TEST2", ox, oz + 4); local oh = o.components.health

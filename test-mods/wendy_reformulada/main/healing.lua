@@ -184,10 +184,15 @@ AddPrefabPostInit("ghostlyelixir_fastregen_buff", function(inst)
     tunings.TICK_FN = NoTick
     tunings.ONAPPLY = nil
 
-    inst.OnSave = function(inst, data)
+    local _OnSave, _OnLoad = inst.OnSave, inst.OnLoad
+    inst.OnSave = function(inst, data, ...)
         data.wr_flowers = inst.wr_flowers
+        return _OnSave ~= nil and _OnSave(inst, data, ...) or nil
     end
-    inst.OnLoad = function(inst, data)
+    inst.OnLoad = function(inst, data, ...)
+        if _OnLoad ~= nil then
+            _OnLoad(inst, data, ...)
+        end
         if data ~= nil and data.wr_flowers ~= nil then
             SetFlowers(inst, data.wr_flowers)
         end

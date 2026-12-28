@@ -30,11 +30,11 @@ local function run()
     local dmg = a.components.combat
 
     -- Abigail
-    check("first one", give(a, "attack") and dmg.defaultdamage == 30, dmg.defaultdamage); both("icon", icons(a, "attack", 0, 0))
-    give(a, "speed"); give(a, "shield"); both("three at once", has(a, "attack speed shield")); both("three icons", icons(a, "attack", "speed", "shield")); a:UpdateDamage(); check("all of them work", dmg.defaultdamage == 30 and a.components.locomotor:ExternalSpeedMultiplier() > 1.5, a.components.locomotor:ExternalSpeedMultiplier())
+    check("first one", give(a, "attack") and dmg.defaultdamage == 50, dmg.defaultdamage); both("icon", icons(a, "attack", 0, 0))
+    give(a, "speed"); give(a, "shield"); both("three at once", has(a, "attack speed shield")); both("three icons", icons(a, "attack", "speed", "shield")); a:UpdateDamage(); check("all of them work", dmg.defaultdamage == 50 and a.components.locomotor:ExternalSpeedMultiplier() > 1.5, a.components.locomotor:ExternalSpeedMultiplier())
     local foe = Spawn("spider"); foe:SetBrain(nil); foe.entity:SetCanSleep(false); foe.components.health:SetMaxHealth(9999); foe.Transform:SetPosition(ox + 3, 0, oz)
     local function shield() a:RemoveDebuff("forcefield"); a.components.combat:GetAttacked(foe, 5); local f = a:GetDebuff("forcefield"); local p = f and f.prefab; a:RemoveDebuff("forcefield"); return p end
-    local plain = "abigailforcefield"; local long = shield(); check("the long shield, though not the first one", long ~= nil and long ~= plain, long)
+    local plain = "abigailforcefield"; local long = shield(); check("the long shield, from the oldest but one", long ~= nil and long ~= plain, long)
     give(a, "retaliation"); both("a fourth takes the oldest's place", has(a, "speed shield retaliation")); a:UpdateDamage(); check("the oldest is really gone", dmg.defaultdamage == 20, dmg.defaultdamage); both("icons move up", icons(a, "speed", "shield", "retaliation")); check("still the long shield", shield() == long, "")
     a:AddDebuff("forcefield", "abigailforcefield"); a.wr_vengeance = nil; a.components.combat:GetAttacked(foe, 5); check("and it stores blows", (a.wr_vengeance or 0) > 0, a.wr_vengeance); a:RemoveDebuff("forcefield")
     give(a, "speed"); both("another dose takes no place", has(a, "speed shield retaliation")); give(a, "shadow"); both("the renewed one isn't the oldest; supers count", has(a, "speed retaliation shadow"))
@@ -45,7 +45,8 @@ local function run()
     local rec = a.components.debuffable:OnSave(); for _, slot in ipairs({ "elixir_buff", "elixir_buff_2", "elixir_buff_3", "super_elixir_buff", "super_elixir_buff_2" }) do a:RemoveDebuff(slot) end
     both("all removed", has(a, "")); both("no icons", icons(a, 0, 0, 0)); a.components.debuffable:OnLoad(rec); both("all loaded", has(a, "speed shadow lunar")); both("in the same order", icons(a, "speed", "shadow", "lunar"))
     give(a, "slowregen"); both("the oldest leaves after loading too", has(a, "shadow lunar slowregen")); give(a, "fastregen"); a:updatehealingbuffs(); both("two that heal", has(a, "lunar slowregen fastregen"))
-    give(a, "revive"); both("the instant one takes no place", (function() for _, n in ipairs({ "lunar", "slowregen", "fastregen" }) do local ok = false; for _, d in pairs(a.components.debuffable.debuffs) do ok = ok or d.inst.prefab == "ghostlyelixir_" .. n .. "_buff" end if not ok then return false, n end end return true, "" end)())
+    give(a, "revive"); both("experience takes a place like the others", has(a, "slowregen fastregen revive"))
+    rec = a.components.debuffable:OnSave(); for _, slot in ipairs({ "elixir_buff", "elixir_buff_2", "elixir_buff_3" }) do a:RemoveDebuff(slot) end; a.components.debuffable:OnLoad(rec); both("loaded in order", icons(a, "slowregen", "fastregen", "revive"))
 
     -- Wendy
     local l = w.components.locomotor; local base = l:GetSpeedMultiplier(); local rock = Spawn("cavein_boulder"); w.components.inventory:Equip(rock); check("carrying", w.components.inventory:IsHeavyLifting(), ""); local heavy = l:GetSpeedMultiplier() / base
@@ -62,7 +63,7 @@ local function run()
         for _, k in ipairs({ "health", "pethealth" }) do
             local Badge = G.require("widgets/" .. k .. "badge"); local b = Badge(w, { 1, 1, 1, 1 }, "status_abigail", { 1, 1, 1, 1 })
             if k == "health" then b:UpdateBuff(w._buffsymbol:value()); check("heart: three icons", b.buffsymbol ~= 0 and b.wr_icon2.wr_symbol == G.hash("ghostlyelixir_shadow_buff") and drawn(b.wr_icon2, "shadow") and drawn(b.wr_icon3, "lunar"), "")
-            else b:SetValues(bar:GetSymbol(), bar:GetSymbol2(), 1, 0, 100, 0, nil, nil); check("abigail's badge: three icons", b.buffsymbol ~= 0 and b.buffsymbol2 ~= 0 and b.wr_icon3.wr_symbol == bar.wr_symbol3:value() and drawn(b.wr_icon3, "fastregen"), "") end
+            else b:SetValues(bar:GetSymbol(), bar:GetSymbol2(), 1, 0, 100, 0, nil, nil); check("abigail's badge: three icons", b.buffsymbol ~= 0 and b.buffsymbol2 ~= 0 and b.wr_icon3.wr_symbol == bar.wr_symbol3:value() and drawn(b.wr_icon3, "revive"), "") end
         end
     end); check("badges are drawn", ok, err); UIAnim.GetAnimState = _Get
     w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); both("wreath off ends all three", has(w, "")); both("and their icons", icons(w, 0, 0, 0)); check("nothing left behind", not w.wr_unyielding, "")

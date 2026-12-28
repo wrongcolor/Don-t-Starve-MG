@@ -66,8 +66,11 @@ OnWendyDrink("attack", function(tunings)
 end)
 
 --------------------------------------------------------------------------
--- Vigor Mortis: rough ground doesn't slow her (vanilla), she runs faster, and
--- statues, boulders and the like weigh much less.
+-- Vigor Mortis: rough ground doesn't slow her (vanilla), she runs faster,
+-- statues, boulders and the like weigh much less, and trees and rocks give way
+-- in half the blows.
+
+local WORK = { G.ACTIONS.CHOP, G.ACTIONS.MINE, G.ACTIONS.HAMMER }
 
 -- On the clients too: they predict her speed.
 AddPrefabPostInit("wendy", function(inst)
@@ -83,9 +86,15 @@ end)
 OnWendyDrink("speed", function(tunings)
     tunings.ONAPPLY_PLAYER = Chain(tunings.ONAPPLY_PLAYER, function(buff, wendy)
         wendy.components.locomotor:SetExternalSpeedMultiplier(buff, "wr_elixir", WR.DRINK_SPEED_MULT)
+        for _, action in ipairs(WORK) do
+            wendy.components.workmultiplier:AddMultiplier(action, WR.DRINK_SPEED_WORK_MULT, buff)
+        end
     end)
     tunings.ONDETACH_PLAYER = Chain(tunings.ONDETACH_PLAYER, function(buff, wendy)
         wendy.components.locomotor:RemoveExternalSpeedMultiplier(buff, "wr_elixir")
+        for _, action in ipairs(WORK) do
+            wendy.components.workmultiplier:RemoveMultiplier(action, buff)
+        end
     end)
 end)
 

@@ -2,22 +2,24 @@ local STRINGS = GLOBAL.STRINGS
 
 local DESCRIPTIONS = {
     en = {
-        GHOSTLYELIXIR_ATTACK = "Abigail hits hard even in daylight.",
+        GHOSTLYELIXIR_ATTACK = "Abigail hits her hardest at any hour.",
         GHOSTLYELIXIR_RETALIATION = "Her shield stores the blows, then bursts.",
         GHOSTLYELIXIR_SHIELD = "A longer shield that draws enemies to her.",
         GHOSTLYELIXIR_SPEED = "Faster, with a trail that slows enemies.",
         GHOSTLYELIXIR_SLOWREGEN = "Her strikes tear out souls that heal you both.",
         GHOSTLYELIXIR_FASTREGEN = "Three flowers that heal and cheat death.",
+        GHOSTLYELIXIR_REVIVE = "She grows with every fight, until she howls.",
         GHOSTLYELIXIR_SHADOW = "Whoever dies cursed passes it on.",
         GHOSTLYELIXIR_LUNAR = "Every few strikes burst with moonlight.",
     },
     pt = {
-        GHOSTLYELIXIR_ATTACK = "Abigail bate forte até de dia.",
+        GHOSTLYELIXIR_ATTACK = "Abigail bate com tudo a qualquer hora.",
         GHOSTLYELIXIR_RETALIATION = "O escudo guarda os golpes e explode.",
         GHOSTLYELIXIR_SHIELD = "Escudo mais longo, que atrai os inimigos.",
         GHOSTLYELIXIR_SPEED = "Mais rápida, com rastro que atrasa inimigos.",
         GHOSTLYELIXIR_SLOWREGEN = "Os golpes dela arrancam almas que curam.",
         GHOSTLYELIXIR_FASTREGEN = "Três flores que curam e enganam a morte.",
+        GHOSTLYELIXIR_REVIVE = "Ela cresce lutando, até soltar um grito.",
         GHOSTLYELIXIR_SHADOW = "Quem morre amaldiçoado passa adiante.",
         GHOSTLYELIXIR_LUNAR = "A cada poucos golpes, explode em luar.",
     },
@@ -34,7 +36,7 @@ local DRINKS = {
         GHOSTLYELIXIR_ATTACK = "If I drink it, I'll see in the dark and strike harder beside her.",
         GHOSTLYELIXIR_RETALIATION = "If I drink it, small spirits will hunt whoever hurts me or comes too close.",
         GHOSTLYELIXIR_SHIELD = "If I drink it, the pain only comes later. Unless I kill it first.",
-        GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground, even under a heavy burden.",
+        GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground, even under a heavy burden. Trees and rocks will yield sooner.",
         GHOSTLYELIXIR_SLOWREGEN = "If I drink it, I'll harvest their souls to close our wounds.",
         GHOSTLYELIXIR_FASTREGEN = "If I drink it, three flowers will bloom for us. Death can have them instead.",
         GHOSTLYELIXIR_REVIVE = "If I drink it, I'll feel closer to Abigail.",
@@ -45,7 +47,7 @@ local DRINKS = {
         GHOSTLYELIXIR_ATTACK = "Se eu beber, enxergo no escuro e bato mais forte ao lado dela.",
         GHOSTLYELIXIR_RETALIATION = "Se eu beber, espíritos vão caçar quem me ferir ou chegar perto demais.",
         GHOSTLYELIXIR_SHIELD = "Se eu beber, a dor só chega depois. A não ser que eu mate primeiro.",
-        GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão, até carregando peso.",
+        GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão, até carregando peso. E árvores e pedras cedem mais rápido.",
         GHOSTLYELIXIR_SLOWREGEN = "Se eu beber, vou colher almas para fechar nossas feridas.",
         GHOSTLYELIXIR_FASTREGEN = "Se eu beber, três flores se abrirão por nós. A morte que fique com elas.",
         GHOSTLYELIXIR_REVIVE = "Se eu beber, me sinto mais perto da Abigail.",
@@ -57,6 +59,28 @@ local DRINKS = {
 for name, text in pairs(DRINKS[locale] or DRINKS.en) do
     STRINGS.CHARACTERS.WENDY.DESCRIBE[name] = text
 end
+
+local GHOSTS = {
+    en = {
+        ACTION = "Offer a Petal",
+        NAME = "Ghostly Friend",
+        REASONS = {
+            NOTBLESSED = "Its grave is still asleep. I must awaken it first.",
+            FULL = "Enough of the dead already walk with me.",
+        },
+    },
+    pt = {
+        ACTION = "Oferecer pétala",
+        NAME = "Fantasma Amigo",
+        REASONS = {
+            NOTBLESSED = "A lápide dele ainda dorme. Preciso despertá-la primeiro.",
+            FULL = "Já há mortos demais andando comigo.",
+        },
+    },
+}
+
+STRINGS.WR_GHOSTS = GHOSTS[locale] or GHOSTS.en
+STRINGS.NAMES.WR_GHOSTFRIEND = STRINGS.WR_GHOSTS.NAME
 
 STRINGS.NAMES.WR_TWIN = locale == "pt" and "Sombra da Abigail" or "Abigail's Shadow"
 
@@ -159,4 +183,5 @@ for _, character in ipairs({ "GENERIC", "WENDY" }) do
     local ACTIONFAIL = STRINGS.CHARACTERS[character].ACTIONFAIL
     ACTIONFAIL.WR_WAKE_GRAVE = STRINGS.WR_PASSAGE.REASONS
     ACTIONFAIL.WR_TRAVEL = STRINGS.WR_PASSAGE.REASONS
+    ACTIONFAIL.WR_BEFRIEND = STRINGS.WR_GHOSTS.REASONS
 end

@@ -54,12 +54,12 @@ local function run()
 
     -- damage
     check("day 20", c.defaultdamage == 20, c.defaultdamage)
-    elixir("attack"); check("nostrum day 30", c.defaultdamage == 30, c.defaultdamage)
-    phase("dusk"); check("nostrum dusk 30", c.defaultdamage == 30, c.defaultdamage)
-    phase("night"); check("nostrum night 40", c.defaultdamage == 40, c.defaultdamage)
-    phase("day"); check("nostrum back to 30", c.defaultdamage == 30, c.defaultdamage)
-    a:AddDebuff("abigail_murder_buff", "abigail_murder_buff"); check("murder+nostrum 30", c.defaultdamage == 30, c.defaultdamage)
-    a:RemoveDebuff("abigail_murder_buff"); check("murder off 30", c.defaultdamage == 30, c.defaultdamage)
+    elixir("attack"); check("nostrum day 50", c.defaultdamage == 50, c.defaultdamage)
+    phase("dusk"); check("nostrum dusk 50", c.defaultdamage == 50, c.defaultdamage)
+    phase("night"); check("nostrum night 50", c.defaultdamage == 50, c.defaultdamage)
+    phase("day"); check("nostrum day again 50", c.defaultdamage == 50, c.defaultdamage)
+    a:AddDebuff("abigail_murder_buff", "abigail_murder_buff"); check("murder+nostrum 50", c.defaultdamage == 50, c.defaultdamage)
+    a:RemoveDebuff("abigail_murder_buff"); check("murder off 50", c.defaultdamage == 50, c.defaultdamage)
     a:RemoveDebuff("elixir_buff"); check("nostrum off 20", c.defaultdamage == 20, c.defaultdamage)
     phase("dusk"); check("dusk 25", c.defaultdamage == 25, c.defaultdamage); phase("day")
 
@@ -72,14 +72,14 @@ local function run()
     elixir("retaliation")
     local function hit(n) c:GetAttacked(s, n) end
     local function shield_time() local fx = a:GetDebuff("forcefield"); local len = fx.AnimState:GetCurrentAnimationLength(); Sleep(len); if fx:IsValid() then fx:PushEvent("animover") end; return len end
-    hit(10); local h0 = h.currenthealth
+    hit(10); local h0 = h.currenthealth; check("the shield meets the first blow", h0 == 600 and a:HasDebuff("forcefield"), h0)
     hit(40); hit(40); hit(40)
-    check("shield blocks", h.currenthealth == h0 and h0 == 590, h.currenthealth)
-    check("stored 120", a.wr_vengeance == 120, a.wr_vengeance)
+    check("shield blocks", h.currenthealth == h0, h.currenthealth)
+    check("stored 130", a.wr_vengeance == 130, a.wr_vengeance)
     local d = shield_time(); Sleep(1)
-    check("burst 120, no thorns", near(5000 - s.components.health.currenthealth, 120, 0.5) or near(5000 - s.components.health.currenthealth, 132, 0.5), (5000 - s.components.health.currenthealth) .. " shield " .. d)
+    check("burst 130, no thorns", near(5000 - s.components.health.currenthealth, 130, 0.5) or near(5000 - s.components.health.currenthealth, 143, 0.5), (5000 - s.components.health.currenthealth) .. " shield " .. d)
     s.components.health:SetPercent(1); Sleep(3)
-    hit(10); for i = 1, 10 do hit(40) end
+    a.wr_shield_ready = nil; hit(10); for i = 1, 10 do hit(40) end
     check("cap 150", a.wr_vengeance == 150, a.wr_vengeance); shield_time(); Sleep(1)
     check("burst 150", near(5000 - s.components.health.currenthealth, 150, 0.5), 5000 - s.components.health.currenthealth)
     check("stored reset", a.wr_vengeance == nil, a.wr_vengeance)
@@ -89,6 +89,10 @@ local function run()
     local r = Spawn("abigail_retaliation"); r:SetRetaliationTarget(s); Sleep(1)
     check("player thorns 20", near(5000 - s.components.health.currenthealth, 20, 0.5), 5000 - s.components.health.currenthealth)
 
+    -- its rest
+    a:RemoveDebuff("elixir_buff"); h:SetPercent(1); a.wr_shield_ready = nil; hit(50); shield_time(); check("plain shield: first blow free", h.currenthealth == 600 and not a:HasDebuff("forcefield"), h.currenthealth)
+    hit(50); check("resting: it hurts, then goes up", h.currenthealth == 550 and a:HasDebuff("forcefield"), h.currenthealth); shield_time(); Sleep(4.5); hit(50); check("ready 5 s after", h.currenthealth == 550, h.currenthealth); shield_time()
+    a.wr_shield_ready = nil; c:DoAttack(nil); s.components.combat.defaultdamage = 30; s.components.combat:DoAttack(a, nil, nil, nil, nil, 99); check("a real attack is met too", h.currenthealth == 550, h.currenthealth); if a:HasDebuff("forcefield") then shield_time() end
     -- shield + taunt
     a.components.aura:Enable(false)
     local boss, idle = dummy("deerclops", -4), dummy("spider", -2)
@@ -100,7 +104,7 @@ local function run()
     check("idle ignored", idle.components.combat.target == nil, idle.components.combat.target)
     s.components.combat:SetTarget(nil); s.components.combat:SetTarget(w); Sleep(5.2)
     check("taunt repeats", s.components.combat.target == a, s.components.combat.target)
-    hit(10); d = shield_time(); check("shield 1s", near(d, 1, 0.15), d)
+    hit(10); d = shield_time(); check("shield 1s", near(d, 1, 0.15), d); a:RemoveDebuff("forcefield"); a.wr_shield_ready = nil; h:SetPercent(1); for _ = 1, 3 do hit(80); a:RemoveDebuff("forcefield"); Sleep(2.6) end; check("unyielding: one blow each 2.5 s never hurts", h.currenthealth == 600, h.currenthealth)
     a:RemoveDebuff("elixir_buff"); hit(10); d = shield_time(); check("no elixir shield, shorter", d < 1, d)
     boss:Remove(); idle:Remove()
 

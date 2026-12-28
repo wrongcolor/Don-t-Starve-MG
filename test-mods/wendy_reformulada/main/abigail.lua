@@ -20,14 +20,12 @@ AddComponentPostInit("ghostlybond", function(self)
 end)
 
 --------------------------------------------------------------------------
--- Nightshade Nostrum: vanilla treats every phase as night (40 damage). Here it
--- is a floor instead. The lunar form uses its own damage table and is left
--- alone.
+-- Nightshade Nostrum: one damage at any hour. Vanilla treats every phase as
+-- night (40). The lunar form uses its own damage table and is left alone.
 
 local function ApplyNostrumDamage(inst)
     if GetElixir(inst, "ghostlyelixir_attack_buff") ~= nil and not inst:HasTag("gestalt") then
-        local phase_damage = TUNING.ABIGAIL_DAMAGE[GLOBAL.TheWorld.state.phase] or TUNING.ABIGAIL_DAMAGE.day
-        inst.components.combat.defaultdamage = math.max(WR.NOSTRUM_MIN_DAMAGE, phase_damage)
+        inst.components.combat.defaultdamage = WR.NOSTRUM_DAMAGE
     end
 end
 
@@ -87,6 +85,25 @@ local function ReleaseVengeance(inst)
 end
 
 --------------------------------------------------------------------------
+-- The shield meets the blow. Vanilla raises it only after one has landed, so
+-- against anything that attacks slowly every single blow hurts in full. While
+-- it rests, it still goes up after a blow, as in vanilla.
+
+local SHIELD_ELIXIRS = { "ghostlyelixir_shield_buff", "ghostlyelixir_retaliation_buff" }
+
+local function MeetBlow(inst, attacker)
+    if GetTime() < (inst.wr_shield_ready or 0)
+        or attacker == inst or (attacker ~= nil and attacker == inst._playerlink)
+        or inst.inlimbo or inst.sg:HasStateTag("dissipate") or inst:HasDebuff("forcefield")
+        or inst.components.health:IsDead() or inst.components.health:IsInvincible() then
+        return
+    end
+    local unyielding = GetElixir(inst, SHIELD_ELIXIRS[1])
+    -- With both, the shield is the longer one.
+    local elixir = unyielding or GetElixir(inst, SHIELD_ELIXIRS[2])
+    inst.wr_shield_ready = GetTime() + (unyielding ~= nil and WR.SHIELD_REST_UNYIELDING or WR.SHIELD_REST)
+    inst:AddDebuff("forcefield", elixir ~= nil and elixir.potion_tunings.shield_prefab or "abigailforcefield")
+end
 
 AddPrefabPostInit("abigail", function(inst)
     if not GLOBAL.TheWorld.ismastersim then
@@ -102,6 +119,16 @@ AddPrefabPostInit("abigail", function(inst)
     end
     -- Registered after the vanilla watcher, so it runs after it.
     inst:WatchWorldState("phase", ApplyNostrumDamage)
+
+    -- Every blow goes through this one, GetAttacked included.
+    local combat = inst.components.combat
+    local _GetAttacked = combat.GetAttacked_Internal
+    combat.GetAttacked_Internal = function(self, attacker, damage, weapon, stimuli, spdamage, ...)
+        if (damage or 0) > 0 or spdamage ~= nil then
+            MeetBlow(inst, attacker)
+        end
+        return _GetAttacked(self, attacker, damage, weapon, stimuli, spdamage, ...)
+    end
 
     local _DoDelta = health.DoDelta
     health.DoDelta = function(self, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb, ...)
@@ -120,8 +147,7 @@ AddPrefabPostInit("abigail", function(inst)
             return _PushEvent(self, event, ...)
         end
         suppress_thorns = true
-        -- With both, the shield is the longer one.
-        WR_WithElixirs(inst, { "ghostlyelixir_shield_buff", "ghostlyelixir_retaliation_buff" }, _PushEvent, self, event, ...)
+        WR_WithElixirs(inst, SHIELD_ELIXIRS, _PushEvent, self, event, ...)
         suppress_thorns = false
     end
 
