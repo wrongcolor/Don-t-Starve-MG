@@ -1,7 +1,7 @@
 name = "Wendy Reformulada"
 description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que paga três golpes em dupla."
 author = "wrongcolor"
-version = "0.14.0"
+version = "0.14.1"
 
 api_version = 10
 
@@ -91,7 +91,7 @@ Rule("PASSAGE_MAX_GRAVES", 6, { 2, 4, 6, 8 }, T("Awake gravestones", "Lápides d
 Rule("PASSAGE_COOLDOWN", 15, { 0, 15, 30, 60, 120 }, T("Rest between trips", "Recarga da viagem"),
     T("Until Wendy can travel again.", "Até a Wendy poder viajar de novo."), "", " s", { [0] = T("None", "Nenhuma") })
 Rule("PASSAGE_SANITY_MULT", 1, { 0, 0.5, 1, 1.5, 2 }, T("Sanity cost", "Custo de sanidade"),
-    T("Normally 15 to 40, by distance. Half at night and free on a full moon.", "O normal é de 15 a 40, conforme a distância. Metade à noite e de graça na lua cheia."), "", "",
+    T("Normally 4 to 10, by distance. Half at night and free on a full moon.", "O normal é de 4 a 10, conforme a distância. Metade à noite e de graça na lua cheia."), "", "",
     { [0] = T("Free", "De graça"), [0.5] = T("Half", "Metade"), [1] = "Normal", [1.5] = T("1.5 times", "1,5 vez"), [2] = T("Double", "Dobro") })
 
 Rule("FRIEND_MAX", 3, { 0, 1, 2, 3, 4, 6 }, T("Ghosts that follow Wendy", "Fantasmas que seguem a Wendy"),

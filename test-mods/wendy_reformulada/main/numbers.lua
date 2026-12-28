@@ -110,8 +110,8 @@ WR = {
 
     -- Passage of the Dead (distances in world units, 4 per turf)
     PASSAGE_MAX_GRAVES = 6,
-    PASSAGE_SANITY_MIN = 15,        -- at PASSAGE_NEAR or closer
-    PASSAGE_SANITY_MAX = 40,        -- at PASSAGE_FAR or farther
+    PASSAGE_SANITY_MIN = 3.75,      -- at PASSAGE_NEAR or closer
+    PASSAGE_SANITY_MAX = 10,        -- at PASSAGE_FAR or farther
     PASSAGE_NEAR = 100,
     PASSAGE_FAR = 800,
     PASSAGE_SANITY_MULT = 1,        -- on both

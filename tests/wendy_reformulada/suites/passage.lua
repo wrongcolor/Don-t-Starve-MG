@@ -61,7 +61,7 @@ local function run()
 
     local ia, ib, ic = a.components.wr_passage.id, b.components.wr_passage.id, c.components.wr_passage.id
     local function dist(p, q) return math.sqrt(p:GetDistanceSqToInst(q)) end
-    local function expect(p, q) return 15 + 25 * math.max(0, math.min(1, (dist(p, q) - 100) / 700)) end
+    local function expect(p, q) return 3.75 + 6.25 * math.max(0, math.min(1, (dist(p, q) - 100) / 700)) end
     goto_(a); reset(); sent = {}
     check("menu action", G.BufferedAction(w, a, ACT.WR_TRAVEL):Do(), "")
     local d = G.json.decode(sent[1].args[1])

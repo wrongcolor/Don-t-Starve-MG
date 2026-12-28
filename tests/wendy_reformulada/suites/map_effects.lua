@@ -44,7 +44,7 @@ local function run()
         upd(); check("nothing aimed", s.aimed == nil and s.subtitle:GetString() == G.STRINGS.WR_PASSAGE.CHOOSE, s.subtitle:GetString())
         local A = G.CONTROL_ACCEPT
         s:OnControl(A, true); s:OnControl(A, false); check("click on empty map does nothing", not went, "")
-        cur = { 60 / 150 + .01, 10 / 150 }; upd(); check("grave name and cost shown", s.subtitle:GetString():find("15", 1, true) ~= nil, s.subtitle:GetString()); check("aims at the near grave", s.aimed == s.markers[1], s.subtitle:GetString())
+        cur = { 60 / 150 + .01, 10 / 150 }; upd(); check("grave name and cost shown", s.subtitle:GetString():find("sanity: 4)", 1, true) ~= nil, s.subtitle:GetString()); check("aims at the near grave", s.aimed == s.markers[1], s.subtitle:GetString())
         s:OnControl(A, true); s:OnMinimapMoved(); s:OnControl(A, false); check("dragging doesn't travel", not went and not popped, "")
         s:OnControl(A, true); check("not on press", not went, ""); s:OnControl(A, false); check("click travels", went == data.dests[1].id and popped, went)
         went = nil; s.markers[1].enabled = false; s:OnControl(A, true); s:OnControl(A, false); check("unavailable grave: no travel", went == nil, "")
