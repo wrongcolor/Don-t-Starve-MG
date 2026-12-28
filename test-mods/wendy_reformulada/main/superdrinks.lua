@@ -56,12 +56,53 @@ local function InCombat(wendy)
 end
 
 --------------------------------------------------------------------------
--- Darkness on Wendy: shadows of Abigail repeat each of her blows and draw
--- the enemies away from her. One blow undoes a twin. A long fight brings more
--- of them, peace leaves only one.
+-- Darkness on Wendy: the damage she deals calls shadows of Abigail. They
+-- circle her, dive at her enemies and draw them away. While one is up,
+-- nothing hurts her. They leave some time after the fight.
 
 local function IsUp(twin)
     return twin:IsValid() and not twin.vanishing
+end
+
+local function IsGuarded(wendy)
+    return wendy.wr_guards ~= nil and #wendy.wr_guards > 0
+end
+
+-- Not the game's invincibility: that one also stops healing, hunger, sanity
+-- and temperature.
+AddPrefabPostInit("wendy", function(inst)
+    if not G.TheWorld.ismastersim then
+        return
+    end
+    local combat, health = inst.components.combat, inst.components.health
+
+    local _GetAttacked = combat.GetAttacked_Internal
+    combat.GetAttacked_Internal = function(self, attacker, damage, weapon, stimuli, spdamage, ...)
+        if IsGuarded(inst) and not health:IsDead() then
+            self.lastwasattackedtime = GetTime()
+            self.lastattacker = attacker
+            if attacker ~= nil then
+                inst.components.wr_bond:TouchCombat()
+            end
+            inst:PushEvent("blocked", { attacker = attacker, damage = damage, spdamage = spdamage, original_damage = damage, weapon = weapon, stimuli = stimuli })
+            return false
+        end
+        return _GetAttacked(self, attacker, damage, weapon, stimuli, spdamage, ...)
+    end
+
+    local _DoDelta = health.DoDelta
+    health.DoDelta = function(self, amount, overtime, cause, ignore_invincible, ...)
+        if amount < 0 and not ignore_invincible and IsGuarded(inst) then
+            return 0
+        end
+        return _DoDelta(self, amount, overtime, cause, ignore_invincible, ...)
+    end
+end)
+
+-- Abigail herself, even while she is in the flower.
+local function GetSister(wendy)
+    local ghost = wendy.components.ghostlybond ~= nil and wendy.components.ghostlybond.ghost or nil
+    return ghost ~= nil and ghost:IsValid() and ghost or nil
 end
 
 local function AddTwin(buff, wendy)
@@ -74,8 +115,12 @@ local function AddTwin(buff, wendy)
         slot = slot + 1
     end
 
+    local sister = GetSister(wendy)
     local twin = SpawnPrefab("wr_twin")
     twin.wr_slot = slot
+    twin.wr_next_dive = GetTime() + .6 + slot * .3 -- not all at once
+    twin.components.health:SetMaxHealth(WR.DRINK_TWIN_HEALTH
+        * (sister ~= nil and sister.components.health.maxhealth or G.TUNING.ABIGAIL_HEALTH_LEVEL1))
     twin:Follow(wendy, slot * G.TWOPI / WR.DRINK_TWIN_MAX)
     SpawnPrefab("shadow_puff_large_front").Transform:SetPosition(twin.Transform:GetWorldPosition())
     table.insert(buff.wr_twins, twin)
@@ -91,43 +136,82 @@ local function AddTwin(buff, wendy)
     end)
 end
 
--- Whoever is after Wendy goes after a twin instead, bosses too.
-local function Lure(buff, wendy, only)
-    if #buff.wr_twins <= 0 then
-        return
+local function DismissTwins(buff)
+    for i = #buff.wr_twins, 1, -1 do
+        G.table.remove(buff.wr_twins, i):Vanish()
     end
-    WR_ForEachFoe(wendy, wendy:GetPosition(), WR.DRINK_TWIN_LURE_RADIUS, only, function(foe)
-        if (only == nil or foe == only) and foe.components.combat.target == wendy then
-            foe.components.combat:SetTarget(buff.wr_twins[math.random(#buff.wr_twins)])
+end
+
+-- Whoever is after Wendy goes after a shadow instead, bosses too.
+local function Lure(buff, foe, wendy)
+    if #buff.wr_twins > 0 and foe.components.combat.target == wendy then
+        foe.components.combat:SetTarget(buff.wr_twins[math.random(#buff.wr_twins)])
+    end
+end
+
+local function TwinDive(buff, wendy, twin, target)
+    -- Each one comes from its own side.
+    local x, _, z = target.Transform:GetWorldPosition()
+    local angle = twin.wr_slot * G.TWOPI / WR.DRINK_TWIN_MAX + math.random()
+    local reach = target:GetPhysicsRadius(0) + 1.3
+    twin:Dive(x + math.cos(angle) * reach, z + math.sin(angle) * reach, target)
+
+    twin:DoTaskInTime(WR.DRINK_TWIN_DELAY, function()
+        if not (IsUp(twin) and wendy:IsValid() and CanCurse(target) and wendy.components.combat:CanTarget(target)) then
+            return
+        end
+        local sister = GetSister(wendy)
+        local damage, spdamage
+        if sister ~= nil then
+            damage, spdamage = sister.components.combat:CalcDamage(target)
+        else
+            damage = G.TUNING.ABIGAIL_DAMAGE[G.TheWorld.state.phase] or G.TUNING.ABIGAIL_DAMAGE.day
+        end
+        twin.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
+        -- In Wendy's name, but it isn't her blow: the tag keeps the curse from
+        -- adding her extra damage, the flag keeps it out of the bond and of
+        -- the damage that calls more shadows.
+        wendy:AddTag("attacktriggereddebuff")
+        wendy.wr_shadow_blow = true
+        target.components.combat:GetAttacked(wendy, damage, nil, nil, spdamage)
+        wendy.wr_shadow_blow = nil
+        wendy:RemoveTag("attacktriggereddebuff")
+        wendy.components.wr_bond:TouchCombat()
+        Curse(target, wendy, WR.DRINK_TWIN_CURSE_TIME)
+        if buff:IsValid() and CanCurse(target) then
+            Lure(buff, target, wendy) -- being hit turned it back to Wendy
         end
     end)
 end
 
-local function TwinStrike(buff, wendy, twin, target, index, total, blow)
-    -- Spread around the target, the first one across from Wendy.
-    local x, _, z = target.Transform:GetWorldPosition()
-    local wx, _, wz = wendy.Transform:GetWorldPosition()
-    local angle = math.atan2(z - wz, x - wx)
-        + math.ceil((index - 1) / 2) * (index % 2 == 0 and 1 or -1) * G.TWOPI / (total + 1)
-    local reach = target:GetPhysicsRadius(0) + 1.3
-    twin:Dive(x + math.cos(angle) * reach, z + math.sin(angle) * reach, target)
+local function UpdateTwins(buff, wendy)
+    local bond = wendy.components.wr_bond
+    if bond.lastcombat == nil or GetTime() - bond.lastcombat >= WR.DRINK_TWIN_REST_TIME then
+        DismissTwins(buff)
+        buff.wr_dealt = 0
+        return
+    elseif #buff.wr_twins <= 0 then
+        return
+    end
 
-    local mult = index == 1 and WR.DRINK_TWIN_MULT or WR.DRINK_TWIN_EXTRA_MULT
-    local damage = math.max(WR.DRINK_TWIN_MIN, blow * mult)
-    twin:DoTaskInTime(WR.DRINK_TWIN_DELAY + (index - 1) * WR.DRINK_TWIN_STAGGER, function()
-        if IsUp(twin) and wendy:IsValid() and CanCurse(target) and wendy.components.combat:CanTarget(target) then
-            twin.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
-            -- Marks an echo of a blow, which doesn't set off the curse's own
-            -- extra damage. Otherwise every twin would.
-            wendy:AddTag("attacktriggereddebuff")
-            target.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = damage })
-            wendy:RemoveTag("attacktriggereddebuff")
-            Curse(target, wendy, WR.DRINK_TWIN_CURSE_TIME)
-            if buff:IsValid() then
-                Lure(buff, wendy, target) -- being hit turned it back to Wendy
-            end
+    -- What Wendy hit last, or else whoever is closest to her.
+    local mark = InCombat(wendy) and bond.lastmark or nil
+    local target, best
+    WR_ForEachFoe(wendy, wendy:GetPosition(), WR.DRINK_TWIN_RADIUS, mark, function(foe)
+        Lure(buff, foe, wendy)
+        local dist = foe == mark and -1 or wendy:GetDistanceSqToInst(foe)
+        if best == nil or dist < best then
+            target, best = foe, dist
         end
     end)
+    if target ~= nil then
+        for _, twin in ipairs(buff.wr_twins) do
+            if GetTime() >= twin.wr_next_dive then
+                twin.wr_next_dive = GetTime() + WR.DRINK_TWIN_PERIOD
+                TwinDive(buff, wendy, twin, target)
+            end
+        end
+    end
 end
 
 WR_OnWendyDrink("shadow", function(tunings)
@@ -137,45 +221,31 @@ WR_OnWendyDrink("shadow", function(tunings)
     tunings.ONAPPLY_PLAYER = function(buff, wendy)
         EndWithWreath(buff, wendy)
         buff.wr_twins = {}
-        AddTwin(buff, wendy)
-
-        local fighting, since = InCombat(wendy), GetTime()
-        buff:DoPeriodicTask(.5, function()
-            Lure(buff, wendy)
-            local now = GetTime()
-            if InCombat(wendy) ~= fighting then
-                fighting, since = not fighting, now
-            elseif now - since >= (fighting and WR.DRINK_TWIN_GAIN_TIME or WR.DRINK_TWIN_LOSS_TIME) then
-                since = now
-                local count = #buff.wr_twins
-                if count < (fighting and WR.DRINK_TWIN_MAX or 1) then
-                    AddTwin(buff, wendy)
-                elseif not fighting and count > 1 then
-                    G.table.remove(buff.wr_twins):Vanish()
-                end
-            end
-        end)
+        buff.wr_dealt = 0
+        wendy.wr_guards = buff.wr_twins
+        buff:DoPeriodicTask(.25, function() UpdateTwins(buff, wendy) end)
 
         buff:ListenForEvent("onhitother", function(_, data)
-            -- from_doattack: her own swings, not a twin's or a spirit's.
-            local target = data ~= nil and data.from_doattack and data.target or nil
-            local now = GetTime()
-            if target == nil or not target:IsValid() or target.components.combat == nil
+            local target = data ~= nil and data.target or nil
+            if wendy.wr_shadow_blow or target == nil or target.components.health == nil
                 or target:HasTag("wall") or target:HasTag("structure")
-                or (buff.wr_last_twin ~= nil and now - buff.wr_last_twin < WR.DRINK_TWIN_INTERVAL) then
+                or #buff.wr_twins >= WR.DRINK_TWIN_MAX then
                 return
             end
-            buff.wr_last_twin = now
-            for i, twin in ipairs(buff.wr_twins) do
-                TwinStrike(buff, wendy, twin, target, i, #buff.wr_twins, data.damage or 0)
+            buff.wr_dealt = buff.wr_dealt + math.max(0, data.damageresolved or data.damage or 0)
+            while buff.wr_dealt >= WR.DRINK_TWIN_COST and #buff.wr_twins < WR.DRINK_TWIN_MAX do
+                buff.wr_dealt = buff.wr_dealt - WR.DRINK_TWIN_COST
+                AddTwin(buff, wendy)
+            end
+            if #buff.wr_twins >= WR.DRINK_TWIN_MAX then
+                buff.wr_dealt = 0
             end
         end, wendy)
     end
     tunings.ONDETACH_PLAYER = function(buff)
-        for _, twin in ipairs(buff.wr_twins or {}) do
-            twin:Vanish()
+        if buff.wr_twins ~= nil then
+            DismissTwins(buff)
         end
-        buff.wr_twins = {}
     end
 end)
 

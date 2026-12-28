@@ -156,8 +156,8 @@ end
 
 --------------------------------------------------------------------------
 -- A shadow of Abigail: pitch black, smaller than her, only the eyes and the
--- flower stand out. It follows Wendy, dives when she strikes, can be targeted,
--- and is gone after a single blow. main/superdrinks.lua tells it what to do.
+-- flower stand out. It circles Wendy and dives at her enemies.
+-- main/superdrinks.lua tells it what to do.
 
 local twin_assets =
 {
@@ -168,7 +168,8 @@ local twin_assets =
 
 local TWIN_SCALE = .8
 local TWIN_SHADE = .12
-local TWIN_DISTANCE = 2.2 -- from Wendy, while following
+local TWIN_DISTANCE = 2.5 -- from Wendy, while circling her
+local TWIN_SPIN = 1.2 -- radians per second
 local TWIN_STAY = 1.2 -- seconds by the target after a dive
 local TWIN_DIVE = 1.2 -- how far it dives
 
@@ -191,9 +192,10 @@ local function Vanish(inst)
     inst:DoTaskInTime(inst.AnimState:GetCurrentAnimationLength(), inst.Remove)
 end
 
-local function KillInOneBlow(inst)
-    if not inst.components.health:IsDead() then
-        inst.components.health:Kill()
+local function OnAttacked(inst)
+    if not inst.vanishing and GetTime() >= inst.busy then
+        inst.AnimState:PlayAnimation("hit")
+        inst.AnimState:PushAnimation("idle", true)
     end
 end
 
@@ -201,25 +203,23 @@ local function UpdateFollow(inst, wendy)
     if GetTime() < inst.busy or not wendy:IsValid() then
         return
     end
+    local angle = inst.angle + GetTime() * TWIN_SPIN
     local x, _, z = wendy.Transform:GetWorldPosition()
-    x, z = x + math.cos(inst.angle) * TWIN_DISTANCE, z + math.sin(inst.angle) * TWIN_DISTANCE
+    x, z = x + math.cos(angle) * TWIN_DISTANCE, z + math.sin(angle) * TWIN_DISTANCE
     local dist = math.sqrt(inst:GetDistanceSqToPoint(x, 0, z))
     inst.Transform:SetNoFaced()
     if dist > 20 then -- she travelled
         inst.Physics:Teleport(x, 0, z)
-    elseif dist > (inst.moving and .5 or 1.5) then
-        inst.moving = true
+    else
         inst:ForceFacePoint(x, 0, z)
-        inst.Physics:SetMotorVel(math.clamp(dist * 3, 5, 12), 0, 0)
-    elseif inst.moving then
-        inst.moving = false
-        inst.Physics:Stop()
+        inst.Physics:SetMotorVel(math.min(dist * 4, 12), 0, 0)
     end
 end
 
 -- angle: her place around Wendy.
 local function Follow(inst, wendy, angle)
     inst.angle = angle
+    angle = angle + GetTime() * TWIN_SPIN
     local x, _, z = wendy.Transform:GetWorldPosition()
     inst.Physics:Teleport(x + math.cos(angle) * TWIN_DISTANCE, 0, z + math.sin(angle) * TWIN_DISTANCE)
     inst.components.follower:SetLeader(wendy)
@@ -235,7 +235,6 @@ local function Dive(inst, x, z, target)
     SpawnPrefab("shadow_puff").Transform:SetPosition(inst.Transform:GetWorldPosition())
     inst.Physics:Stop()
     inst.Physics:Teleport(x + dx * TWIN_DIVE, 0, z + dz * TWIN_DIVE)
-    inst.moving = false
     inst.busy = GetTime() + TWIN_STAY
     inst.Transform:SetEightFaced()
     inst:ForceFacePoint(tx, 0, tz)
@@ -298,8 +297,7 @@ local function twin_fn()
     inst.components.health.nofadeout = true
     inst:AddComponent("combat")
     inst:AddComponent("follower")
-    -- Even a blow too weak to hurt.
-    inst:ListenForEvent("attacked", KillInOneBlow)
+    inst:ListenForEvent("attacked", OnAttacked)
     inst:ListenForEvent("death", Vanish)
     return inst
 end

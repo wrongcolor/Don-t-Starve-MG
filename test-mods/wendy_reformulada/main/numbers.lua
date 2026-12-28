@@ -53,16 +53,13 @@ WR = {
 
     -- Super elixirs: darkness, on Wendy and then on Abigail
     DRINK_TWIN_TIME = 480,
-    DRINK_TWIN_MULT = 0.5,              -- of Wendy's blow, as planar damage
-    DRINK_TWIN_EXTRA_MULT = 0.25,       -- the same, for each one after the first
-    DRINK_TWIN_MIN = 5,
-    DRINK_TWIN_MAX = 5,
-    DRINK_TWIN_GAIN_TIME = 10,          -- seconds in combat for one more
-    DRINK_TWIN_LOSS_TIME = 15,          -- seconds out of it for one less
-    DRINK_TWIN_STAGGER = 0.08,
-    DRINK_TWIN_LURE_RADIUS = 12,
-    DRINK_TWIN_DELAY = 0.4,
-    DRINK_TWIN_INTERVAL = 0.3,
+    DRINK_TWIN_COST = 400,              -- damage Wendy deals for each one
+    DRINK_TWIN_MAX = 3,
+    DRINK_TWIN_HEALTH = 0.5,            -- of Abigail's max health
+    DRINK_TWIN_PERIOD = 2,              -- seconds between dives, each as strong as Abigail's blow
+    DRINK_TWIN_DELAY = 0.4,             -- from the start of a dive to the blow
+    DRINK_TWIN_REST_TIME = 20,          -- seconds out of combat until they leave
+    DRINK_TWIN_RADIUS = 12,             -- where they lure and dive
     DRINK_TWIN_CURSE_TIME = 4,
     CURSE_SPREAD_RADIUS = 6,
     CURSE_SPREAD_DAMAGE = 20,           -- planar

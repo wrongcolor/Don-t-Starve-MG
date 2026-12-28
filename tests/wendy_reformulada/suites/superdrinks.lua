@@ -41,35 +41,47 @@ local function run()
     -- darkness on Wendy
     bf, ok, _, rest = drink(w, "shadow"); check("she drinks darkness, one dose", bf and ok and rest == 1, rest); check("8 min", bf and near(left(bf), 480, 1), bf and left(bf))
     drink(w, "attack"); check("alongside a regular one", w:GetDebuff("super_elixir_buff") == bf and w:HasDebuff("super_elixir_buff"), ""); w:RemoveDebuff("elixir_buff")
-    local n0 = w.components.combat:CalcDamage(s1, w.components.inventory:GetEquippedItem(G.EQUIPSLOTS.HANDS))
-    local got = {}; s1:ListenForEvent("attacked", function(_, d) table.insert(got, d) end)
-    check("a twin by her side", count("wr_twin") == 1 and near(math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(w)), 2.2, .3), count("wr_twin")); swing(w, s1); check("twin steps in", math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(s1)) < 3.6 and near(lost(s1), n0, .1), lost(s1)); local d0 = math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(s1)); Sleep(.6); local d1 = math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(s1)); check("and dives at it", near(d0 - d1, 1.2, .4), d0 .. " " .. d1)
-    check("twin: half the blow, planar, once", got[2] ~= nil and near(got[2].damage, n0 * .5, .6) and #got == 2, #got .. " " .. tostring(got[2] and got[2].damage) .. " " .. n0)
-    check("twin curses, 4 s", vex(s1) == "abigail_vex_shadow_debuff", vex(s1)); Sleep(2.6); check("still cursed past 2 s", vex(s1) ~= nil, ""); Sleep(1.6); check("then it ends", vex(s1) == nil, vex(s1)); check("she goes back to wendy", math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(w)) < 4, math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(w)))
-    s1.components.combat:GetAttacked(w, 5); Sleep(.6); check("only her own swings", #got == 3, #got)
-    w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); Sleep(1); check("wreath off ends it", not w:HasDebuff("super_elixir_buff") and count("wr_twin") == 0, count("wr_twin")); w.components.inventory:Equip(hat)
-    -- more of them with time in combat
-    heal(); bf = drink(w, "shadow")
-    local function fight(t) for i = 1, t do bond:TouchCombat(); Sleep(1) end end
-    G.TheSim:SetTimeScale(3); check("starts with one", #bf.wr_twins == 1, #bf.wr_twins)
-    fight(8); check("one at 8 s of combat", #bf.wr_twins == 1, #bf.wr_twins); fight(4); check("two at 12 s", #bf.wr_twins == 2, #bf.wr_twins); fight(10); check("three at 22 s", #bf.wr_twins == 3, #bf.wr_twins)
-    G.TheSim:SetTimeScale(1); heal(); n0 = w.components.combat:CalcDamage(s1, w.components.inventory:GetEquippedItem(G.EQUIPSLOTS.HANDS)); swing(w, s1); check("three appear", count("wr_twin") == 3, count("wr_twin")); Sleep(.8)
-    check("50% + 25% + 25% of the blow", near(lost(s1), n0 * 2, 1), lost(s1) .. " " .. n0)
-    G.TheSim:SetTimeScale(3); fight(33); check("five at most", #bf.wr_twins == 5, #bf.wr_twins); Sleep(18); check("still five 18 s after", #bf.wr_twins == 5, #bf.wr_twins); Sleep(6); check("four, 15 s out of combat", #bf.wr_twins == 4, #bf.wr_twins)
-    Sleep(48); check("back to one", #bf.wr_twins == 1, #bf.wr_twins); Sleep(16); check("never none", #bf.wr_twins == 1, #bf.wr_twins); G.TheSim:SetTimeScale(1)
-    -- the lure, and one blow
-    for _, s in ipairs({ s1, s2 }) do s.components.combat:SetTarget(w) end; local boss = dummy("deerclops", 5, 3, w); neutral.components.combat:SetTarget(nil); Sleep(.7); local twin = bf.wr_twins[1]
-    check("enemies and bosses go for her", s1.components.combat.target == twin and s2.components.combat.target == twin and boss.components.combat.target == twin, tostring(s1.components.combat.target)); check("neutral left alone", neutral.components.combat.target == nil, "")
-    swing(w, s1); Sleep(.7); check("even after wendy hits them", s1.components.combat.target == twin, tostring(s1.components.combat.target)); boss:Remove()
-    local wh = h.currenthealth; twin.components.combat:GetAttacked(s1, 1); check("one blow undoes her", twin.vanishing and #bf.wr_twins == 0 and h.currenthealth == wh, #bf.wr_twins); Sleep(1); check("and she is gone", not twin:IsValid(), "")
-    s1.components.combat:SetTarget(w); Sleep(.7); check("then they turn to wendy", s1.components.combat.target == w, "")
-    G.TheSim:SetTimeScale(3); fight(11); check("another in 10 s of combat", #bf.wr_twins == 1, #bf.wr_twins); G.TheSim:SetTimeScale(1); bf.wr_twins[1].components.health:Kill(); Sleep(.2)
-    G.TheSim:SetTimeScale(3); Sleep(24); check("or after resting", #bf.wr_twins == 1, #bf.wr_twins); G.TheSim:SetTimeScale(1)
-    w.Transform:SetPosition(ox - 30, 0, oz); Sleep(.5); check("follows a long trip", math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(w)) < 4, math.sqrt(bf.wr_twins[1]:GetDistanceSqToInst(w))); w.Transform:SetPosition(ox, 0, oz); Sleep(.5)
-    a.components.combat:SetTarget(nil); check("abigail doesn't hurt her", not a:auratest(bf.wr_twins[1]) and a.components.combat:IsAlly(bf.wr_twins[1]), "")
+    local function twins() return #bf.wr_twins end
+    local function deal(n) s1.components.combat:GetAttacked(w, n) end
+    local function calm() for _, s in ipairs({ s1, s2, neutral }) do s.components.combat:SetTarget(nil) end; bond.lastmark = nil end
+    local function away(i) return math.sqrt(bf.wr_twins[i or 1]:GetDistanceSqToInst(w)) end
+    local function bearing() local x, _, z = bf.wr_twins[1].Transform:GetWorldPosition(); local wx, _, wz = w.Transform:GetWorldPosition(); return math.atan2(z - wz, x - wx) end
+    calm(); Sleep(.5); check("none until she fights", twins() == 0 and count("wr_twin") == 0, twins())
+    local h0 = h.currenthealth; c:GetAttacked(s2, 10); check("and she can be hurt", near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth)
+    deal(300); deal(99); check("none at 399 damage", twins() == 0, bf.wr_dealt); deal(5); check("one at 400", twins() == 1 and near(bf.wr_dealt, 4, .1), bf.wr_dealt); local twin = bf.wr_twins[1]
+    check("half of abigail's health", twin.components.health.currenthealth == ah.maxhealth / 2, twin.components.health.currenthealth .. " " .. ah.maxhealth)
+    -- circling
+    calm(); Sleep(1.5); local b0, d0 = bearing(), away(); Sleep(.5); local turn = (bearing() - b0) % G.TWOPI; check("she circles wendy", turn > .4 and turn < .8 and near(d0, 2.5, .6) and near(away(), 2.5, .6), turn .. " " .. d0 .. " " .. away())
+    -- nothing hurts wendy
+    h:SetPercent(.5); h0 = h.currenthealth; local armor = Spawn("armorwood"); w.components.inventory:Equip(armor); local cond = armor.components.armor.condition; local blocked, flinched = 0, 0
+    local function onb() blocked = blocked + 1 end; local function onf() flinched = flinched + 1 end; w:ListenForEvent("blocked", onb); w:ListenForEvent("attacked", onf)
+    c:GetAttacked(s2, 60); c:GetAttacked(s2, 0, nil, nil, { planar = 40 }); h:DoDelta(-10, nil, "fire"); check("nothing hurts wendy", h.currenthealth == h0 and blocked == 2 and flinched == 0, h0 - h.currenthealth); check("nor her armor", armor.components.armor.condition == cond, "")
+    h:DoDelta(10); check("but she can heal", near(h.currenthealth - h0, 10, .01), h.currenthealth - h0); check("and isn't invincible to hunger and cold", not h:IsInvincible(), ""); w:RemoveEventCallback("blocked", onb); w:RemoveEventCallback("attacked", onf); armor:Remove()
+    -- dives
+    local want = a.components.combat:CalcDamage(s2); local got = {}; local function ong(_, d) table.insert(got, d) end; s1:ListenForEvent("attacked", ong); bond.lastmark = s1; bond:TouchCombat(); local dealt, bv, near_target = bf.wr_dealt, bond:Get(), 99; w.wr_twin_until = Now() + 60
+    for i = 1, 45 do Sleep(.1); near_target = math.min(near_target, math.sqrt(twin:GetDistanceSqToInst(s1))) end
+    check("dives every 2 s", #got >= 2 and #got <= 3 and near_target < 2.2, #got .. " " .. near_target); check("as strong as abigail", got[1] and near(got[1].damage, want, .1) and got[1].attacker == w, tostring(got[1] and got[1].damage) .. " " .. want)
+    check("curses it", vex(s1) == "abigail_vex_shadow_debuff", vex(s1)); check("its blows call no shadows, use no strike", bf.wr_dealt == dealt and w.wr_twin_until ~= nil and bond:Get() <= bv, bf.wr_dealt); w.wr_twin_until = nil; s1:RemoveEventCallback("attacked", ong)
+    local dmg = a.components.combat.defaultdamage; a.components.combat.defaultdamage = 40; got = {}; s1:ListenForEvent("attacked", ong); Sleep(2.6); check("follows her damage, as at night", got[1] and near(got[1].damage, 40, .1), got[1] and got[1].damage); s1:RemoveEventCallback("attacked", ong); a.components.combat.defaultdamage = dmg
+    -- three at most
+    deal(400); check("two", twins() == 2, twins()); deal(1700); check("three at most", twins() == 3 and count("wr_twin") == 3 and bf.wr_dealt == 0, twins()); deal(300); check("nothing saved up meanwhile", bf.wr_dealt == 0, bf.wr_dealt)
+    -- the lure
+    heal(); neutral.components.combat:SetTarget(nil); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w); local boss = dummy("deerclops", 5, 3, w); Sleep(.4); local function on_twin(s) local t = s.components.combat.target; return t ~= nil and t.prefab == "wr_twin" end
+    check("enemies and bosses go for them", on_twin(s1) and on_twin(s2) and on_twin(boss), ""); check("neutral left alone", neutral.components.combat.target == nil, "")
+    swing(w, s1); Sleep(.4); check("even after wendy hits them", on_twin(s1), ""); boss:Remove()
+    -- they die by health
+    twin.components.combat:GetAttacked(s1, 30); check("a blow doesn't undo her", IsUp(twin) and near(ah.maxhealth / 2 - twin.components.health.currenthealth, 30, .1), twin.components.health.currenthealth); twin.components.combat:GetAttacked(s1, 5000); check("losing all her health does", twin.vanishing and twins() == 2, twins()); Sleep(1); check("and she is gone", not twin:IsValid(), "")
+    h0 = h.currenthealth; c:GetAttacked(s2, 10); check("safe with two left", h.currenthealth == h0, ""); for i = twins(), 1, -1 do bf.wr_twins[i].components.health:Kill() end; c:GetAttacked(s2, 10); check("with none, hurt again", twins() == 0 and h.currenthealth < h0, h0 - h.currenthealth)
+    deal(410); check("another for 400 more", twins() == 1, twins())
+    w.Transform:SetPosition(ox - 30, 0, oz); Sleep(.5); check("follows a long trip", away() < 4, away()); w.Transform:SetPosition(ox, 0, oz); Sleep(.5)
+    check("abigail doesn't hurt her", not a:auratest(bf.wr_twins[1]) and a.components.combat:IsAlly(bf.wr_twins[1]), "")
     -- a spider with a mind of its own
-    twin = bf.wr_twins[1]; h:SetPercent(1); s1.components.combat:SetTarget(nil); s2.components.combat:SetTarget(nil); local wild = Spawn("spider"); wild.entity:SetCanSleep(false); wild.Transform:SetPosition(ox - 6, 0, oz); wild.components.combat:SetTarget(w); local h1 = h.currenthealth
-    for i = 1, 40 do if not IsUp(twin) then break end Sleep(.25) end; check("a real spider falls for it", not IsUp(twin) and h.currenthealth == h1, h1 - h.currenthealth); wild:Remove(); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w)
+    twin = bf.wr_twins[1]; h:SetPercent(1); calm(); local wild = Spawn("spider"); wild.components.health:SetMaxHealth(5000); wild.entity:SetCanSleep(false); wild.Transform:SetPosition(ox - 6, 0, oz); wild.components.combat:SetTarget(w); h0 = h.currenthealth; local th = twin.components.health
+    for i = 1, 140 do if th.currenthealth < th.maxhealth then break end Sleep(.25) end; check("a real spider falls for it", th.currenthealth < th.maxhealth and h.currenthealth == h0, th.currenthealth); wild:Remove()
+    -- rest
+    calm(); deal(100); calm(); G.TheSim:SetTimeScale(3); Sleep(18.5); check("still there 18 s after", twins() == 1, twins()); Sleep(3); check("gone 20 s after the fight", twins() == 0 and count("wr_twin") == 0 and bf.wr_dealt == 0, twins()); G.TheSim:SetTimeScale(1); check("the elixir goes on", w:GetDebuff("super_elixir_buff") == bf, "")
+    deal(400); check("and calls again", twins() == 1, twins()); w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); Sleep(1); check("wreath off ends it", not w:HasDebuff("super_elixir_buff") and count("wr_twin") == 0, count("wr_twin")); h0 = h.currenthealth; c:GetAttacked(s2, 10); check("and she can be hurt again", h.currenthealth < h0, ""); w.components.inventory:Equip(hat)
+    heal(); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w)
     w:RemoveDebuff("super_elixir_buff")
     -- darkness on Abigail: the spread
     a:AddDebuff("super_elixir_buff", "ghostlyelixir_shadow_buff"); heal(); local victim = dummy("spider", 3, 1, w); a:PushEvent("onareaattackother", { target = victim })

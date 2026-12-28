@@ -132,7 +132,7 @@ AddPrefabPostInit("wendy", function(inst)
     end
 
     inst:ListenForEvent("onhitother", function(inst, data)
-        if data ~= nil and data.target ~= nil then
+        if data ~= nil and data.target ~= nil and not inst.wr_shadow_blow then -- see superdrinks.lua
             bond:OnWendyHit(data.target)
             if inst.wr_twin_until ~= nil then -- that was the doubled hit
                 if GetTime() < inst.wr_twin_until then
