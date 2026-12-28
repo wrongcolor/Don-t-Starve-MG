@@ -32,9 +32,9 @@ end
 local DRINKS = {
     en = {
         GHOSTLYELIXIR_ATTACK = "If I drink it, I'll see in the dark and strike harder beside her.",
-        GHOSTLYELIXIR_RETALIATION = "If I drink it, small spirits will hunt whoever hurts me.",
+        GHOSTLYELIXIR_RETALIATION = "If I drink it, small spirits will hunt whoever hurts me or comes too close.",
         GHOSTLYELIXIR_SHIELD = "If I drink it, the pain only comes later. Unless I kill it first.",
-        GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground.",
+        GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground, even under a heavy burden.",
         GHOSTLYELIXIR_SLOWREGEN = "If I drink it, every strike closes one of my wounds.",
         GHOSTLYELIXIR_FASTREGEN = "If I drink it, it heals me. And death will have to come back later.",
         GHOSTLYELIXIR_REVIVE = "If I drink it, I'll feel closer to Abigail.",
@@ -43,9 +43,9 @@ local DRINKS = {
     },
     pt = {
         GHOSTLYELIXIR_ATTACK = "Se eu beber, enxergo no escuro e bato mais forte ao lado dela.",
-        GHOSTLYELIXIR_RETALIATION = "Se eu beber, espíritos vão caçar quem me ferir.",
+        GHOSTLYELIXIR_RETALIATION = "Se eu beber, espíritos vão caçar quem me ferir ou chegar perto demais.",
         GHOSTLYELIXIR_SHIELD = "Se eu beber, a dor só chega depois. A não ser que eu mate primeiro.",
-        GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão.",
+        GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão, até carregando peso.",
         GHOSTLYELIXIR_SLOWREGEN = "Se eu beber, cada golpe meu fecha uma ferida.",
         GHOSTLYELIXIR_FASTREGEN = "Se eu beber, ele me cura. E a morte vai ter que voltar depois.",
         GHOSTLYELIXIR_REVIVE = "Se eu beber, me sinto mais perto da Abigail.",

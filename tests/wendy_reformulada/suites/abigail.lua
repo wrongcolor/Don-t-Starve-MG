@@ -14,6 +14,7 @@ local function run()
     local function phase(p) G.TheWorld:PushEvent("ms_setphase", p); Sleep(0.3) end
     local function elixir(n)
         local e = Spawn("ghostlyelixir_" .. n)
+        local old = a:GetDebuff("elixir_buff"); if old and old.prefab ~= e.buff_prefab then a:RemoveDebuff("elixir_buff") end -- one at a time here, see slots.lua
         e.components.ghostlyelixir:Apply(w, a)
         return a:GetDebuff("elixir_buff")
     end

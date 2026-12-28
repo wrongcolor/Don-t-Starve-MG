@@ -27,6 +27,12 @@ local function OnWendyDrink(name, fn)
                 end
                 fn(tunings, buff, target)
                 buff.potion_tunings = tunings
+                -- Vanilla only ends one of them when the wreath comes off.
+                buff:ListenForEvent("unequip", function(_, data)
+                    if data ~= nil and data.eslot == G.EQUIPSLOTS.HEAD then
+                        debuff:Stop()
+                    end
+                end, target)
             end
             return _onattachedfn(buff, target, ...)
         end
@@ -60,7 +66,19 @@ OnWendyDrink("attack", function(tunings)
 end)
 
 --------------------------------------------------------------------------
--- Vigor Mortis: rough ground doesn't slow her (vanilla), and she runs faster.
+-- Vigor Mortis: rough ground doesn't slow her (vanilla), she runs faster, and
+-- statues, boulders and the like weigh much less.
+
+-- On the clients too: they predict her speed.
+AddPrefabPostInit("wendy", function(inst)
+    local _modifier = inst.inventory_EquippableWalkSpeedMultModifier
+    inst.inventory_EquippableWalkSpeedMultModifier = function(inst, speed, item, ...)
+        if _modifier ~= nil then
+            speed = _modifier(inst, speed, item, ...)
+        end
+        return inst:HasTag("vigorbuff") and math.max(speed, WR.DRINK_SPEED_HEAVY_MULT) or speed
+    end
+end)
 
 OnWendyDrink("speed", function(tunings)
     tunings.ONAPPLY_PLAYER = Chain(tunings.ONAPPLY_PLAYER, function(buff, wendy)
@@ -205,7 +223,26 @@ end)
 
 --------------------------------------------------------------------------
 -- Distilled Vengeance: spirits circle her. Whoever hurts her is hunted down by
--- one. They come back with time, or at once when the sisters kill.
+-- one, and so is any enemy that comes close. They come back with time, or at
+-- once when the sisters kill.
+
+-- Monsters, and whoever is already after Wendy or her friends. Not the ones
+-- asleep, nor what only a troubled mind sees until it goes for someone.
+local function IsThreat(wendy, v)
+    local combat = v.components.combat
+    if combat == nil or v.components.health == nil or v.components.health:IsDead()
+        or not wendy.components.combat:CanTarget(v) or wendy.components.combat:IsAlly(v) then
+        return false
+    end
+    local target = combat.target
+    if target ~= nil and (target.isplayer or wendy.components.combat:IsAlly(target)) then
+        return true
+    end
+    local leader = v.components.follower ~= nil and v.components.follower:GetLeader() or nil
+    return v:HasTag("hostile") and not v:HasTag("structure") and not v:HasTag("shadowcreature")
+        and not (leader ~= nil and leader.isplayer) -- another player's pet
+        and not (v.components.sleeper ~= nil and v.components.sleeper:IsAsleep())
+end
 
 OnWendyDrink("retaliation", function(tunings)
     tunings.DURATION_PLAYER = WR.DRINK_SPIRITS_TIME
@@ -221,6 +258,21 @@ OnWendyDrink("retaliation", function(tunings)
         buff:DoPeriodicTask(WR.DRINK_SPIRIT_RETURN, Return)
         OnSistersKill(buff, wendy, Return)
 
+        local hunted = {} -- one at a time after each enemy that comes close
+        local function Send(target)
+            spirits.count:set(spirits.count:value() - 1)
+            local spirit = SpawnPrefab("wr_spirit")
+            hunted[target] = spirit
+            spirit.Transform:SetPosition(wendy.Transform:GetWorldPosition())
+            spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/on")
+            spirit:Chase(target, function(target)
+                -- Visual only: without a retaliation target it deals no damage.
+                SpawnPrefab("abigail_retaliation").Transform:SetPosition(target.Transform:GetWorldPosition())
+                spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/retaliation_fx")
+                target.components.combat:GetAttacked(wendy:IsValid() and wendy or spirit, WR.DRINK_SPIRIT_DAMAGE)
+            end)
+        end
+
         buff:ListenForEvent("attacked", function(_, data)
             local attacker = data ~= nil and not data.redirected and data.attacker or nil
             if attacker == nil or attacker == wendy or spirits.count:value() <= 0 or not attacker:IsValid()
@@ -229,17 +281,27 @@ OnWendyDrink("retaliation", function(tunings)
                 or wendy.components.combat:IsAlly(attacker) then
                 return
             end
-            spirits.count:set(spirits.count:value() - 1)
-            local spirit = SpawnPrefab("wr_spirit")
-            spirit.Transform:SetPosition(wendy.Transform:GetWorldPosition())
-            spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/on")
-            spirit:Chase(attacker, function(target)
-                -- Visual only: without a retaliation target it deals no damage.
-                SpawnPrefab("abigail_retaliation").Transform:SetPosition(target.Transform:GetWorldPosition())
-                spirit.SoundEmitter:PlaySound("dontstarve/characters/wendy/abigail/shield/retaliation_fx")
-                target.components.combat:GetAttacked(wendy:IsValid() and wendy or spirit, WR.DRINK_SPIRIT_DAMAGE)
-            end)
+            Send(attacker)
         end, wendy)
+
+        buff:DoPeriodicTask(.25, function()
+            for target, spirit in pairs(hunted) do
+                if not spirit:IsValid() or not target:IsValid() then
+                    hunted[target] = nil
+                end
+            end
+            if spirits.count:value() <= 0 or wendy.components.health:IsDead() then
+                return
+            end
+            local x, _, z = wendy.Transform:GetWorldPosition()
+            -- The closest first.
+            for _, v in ipairs(G.TheSim:FindEntities(x, 0, z, WR.DRINK_SPIRIT_RADIUS, { "_combat", "_health" }, NO_TAGS)) do
+                if hunted[v] == nil and IsThreat(wendy, v) then
+                    Send(v)
+                    return
+                end
+            end
+        end)
     end
     tunings.ONDETACH_PLAYER = function(buff)
         if buff.wr_spirits ~= nil and buff.wr_spirits:IsValid() then
@@ -316,8 +378,8 @@ AddPrefabPostInit("wendy", function(inst)
     health.SetVal = function(self, val, ...)
         -- Health:Kill() sets _ignore_maxdamagetakenperhit and must still kill.
         if val <= 0 and self.currenthealth > 0 and not self._ignore_maxdamagetakenperhit then
-            local buff = inst:GetDebuff("elixir_buff")
-            if buff ~= nil and buff.prefab == "ghostlyelixir_fastregen_buff" and not buff.wr_revive_used then
+            local buff = WR_GetElixir(inst, "ghostlyelixir_fastregen_buff")
+            if buff ~= nil and not buff.wr_revive_used then
                 buff.wr_revive_used = true
                 buff:DoTaskInTime(0, function() buff.components.debuff:Stop() end)
                 val = self:GetMaxWithPenalty() * WR.DRINK_WARD_PERCENT

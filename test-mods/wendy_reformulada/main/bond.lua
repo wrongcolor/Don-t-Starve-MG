@@ -67,8 +67,7 @@ AddPrefabPostInit("abigail", function(inst)
     inst:ListenForEvent("onhitother", function(inst, data)
         local bond = GetBond()
         if bond ~= nil and data ~= nil and data.target ~= nil then
-            local elixir = inst:GetDebuff("elixir_buff")
-            local nostrum = elixir ~= nil and elixir.prefab == "ghostlyelixir_attack_buff"
+            local nostrum = WR_GetElixir(inst, "ghostlyelixir_attack_buff") ~= nil
             bond:OnAbigailHit(data.target, nostrum and WR.BOND_NOSTRUM_MULT or 1)
         end
     end)
@@ -224,6 +223,7 @@ STRIKES.twin = {
 
         wendy.wr_twin_until = GetTime() + WR.TWIN_WINDOW
         WR_FX.Twin(wendy, abigail)
+        WR_Gesture(wendy, "twin")
     end,
 }
 
@@ -241,20 +241,23 @@ STRIKES.swap = {
         end
 
         wendy.wr_swap_until = GetTime() + WR.SWAP_INVINCIBLE_TIME
-        wendy.sg:GoToState("wr_soul_swap")
+        wendy.sg:GoToState("wr_strike", "swap") -- its pause also lets the client accept the new place
         wendy.Physics:Teleport(abigail_pos.x, 0, abigail_pos.z)
         abigail.Physics:Teleport(wendy_pos.x, 0, wendy_pos.z)
         if G.distsq(wendy_pos.x, wendy_pos.z, abigail_pos.x, abigail_pos.z) > 15 * 15 then
             wendy:SnapCamera()
         end
         WR_FX.Swap(wendy, abigail)
+        WR_AbigailGesture(abigail, "wr_swap")
     end,
 }
 
 STRIKES.mourning = {
     cost = WR.MOURNING_COST,
-    fn = function(wendy)
+    fn = function(wendy, abigail)
         wendy.components.wr_bond:StartMourning(WR.MOURNING_TIME)
+        WR_Gesture(wendy, "mourning")
+        WR_AbigailGesture(abigail, "wr_mourning")
         SayReason(wendy, "MOURNING")
     end,
 }
@@ -280,23 +283,6 @@ AddModRPCHandler(NS, "strike", function(player, name, target)
         bond:TouchCombat()
     end
 end)
-
--- A short pause, so the client's movement prediction accepts the new place.
-AddStategraphState("wilson", G.State{
-    name = "wr_soul_swap",
-    tags = { "busy", "nopredict", "nomorph" },
-
-    onenter = function(inst)
-        inst.components.locomotor:Stop()
-        inst:ClearBufferedAction()
-        inst.AnimState:PlayAnimation(inst.components.inventory:IsHeavyLifting() and not inst.components.rider:IsRiding() and "heavy_idle" or "idle_loop", true)
-        inst.sg:SetTimeout(6 * FRAMES)
-    end,
-
-    ontimeout = function(inst)
-        inst.sg:GoToState("idle", true)
-    end,
-})
 
 --------------------------------------------------------------------------
 -- Keys and HUD (client)

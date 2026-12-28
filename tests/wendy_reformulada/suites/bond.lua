@@ -70,6 +70,7 @@ local function run()
     -- swap
     w.Physics:Teleport(ox, 0, oz); a.Physics:Teleport(ox + 3, 0, oz + 4); b:Set(40); strike("swap")
     local _; wx, _, wz = w.Transform:GetWorldPosition(); local ax, _, az = a.Transform:GetWorldPosition()
+    check("swap: arms open, abigail shows up", w.sg.currentstate.name == "wr_strike" and w.AnimState:IsCurrentAnimation("wendy_recall_pst") and a.sg.currentstate.name == "wr_swap", w.sg.currentstate.name .. " " .. a.sg.currentstate.name)
     check("swapped", near(wx, ox + 3, .1) and near(wz, oz + 4, .1) and near(ax, ox, .1) and near(az, oz, .1) and b:Get() == 0, wx - ox .. " " .. wz - oz)
     h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 10); check("invulnerable", h.currenthealth == h0, h.currenthealth)
     Sleep(.55); w.components.combat:GetAttacked(s1, 10); check("0.5 s only", h.currenthealth < h0, h.currenthealth); Sleep(.5); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end; h:SetPercent(1)
@@ -93,6 +94,13 @@ local function run()
     while b:IsMourning() and Now() - t0 < 12 do Sleep(0) end
     check("lasts 10 s", near(Now() - t0, 10, .35), Now() - t0); check("speed back", a.components.aura.tickperiod == 1 and a.components.combat.min_attack_period == a.wr_attack_period, "")
     h:SetPercent(1); h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 20); check("no sharing after", near(h0 - h.currenthealth, 20), h0 - h.currenthealth)
+    -- the gestures
+    local function burst(p) local n = 0; for _, v in pairs(G.Ents) do if v.prefab == p then n = n + 1 end end return n end
+    w.sg:GoToState("idle"); a.sg:GoToState("idle"); b:Set(100); w.wr_last_strike = nil; strike("mourning"); check("mourning: flower thrown up, abigail swells", w.AnimState:IsCurrentAnimation("wendy_channel_pst") and w.sg:HasStateTag("busy") and burst("abigailsummonfx") >= 1 and a.AnimState:IsCurrentAnimation("abigail_scare"), w.sg.currentstate.name .. " " .. a.sg.currentstate.name)
+    h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 10); Sleep(.1); check("a blow hurts but doesn't stop it", h.currenthealth < h0 and w.sg.currentstate.name == "wr_strike", w.sg.currentstate.name); Sleep(.45); check("free to act after half a second", w.sg.currentstate.name == "wr_strike" and not w.sg:HasStateTag("busy"), w.sg.currentstate.name); Sleep(1.4); check("both back to normal", w.sg:HasStateTag("idle") and not w.sg:HasStateTag("busy") and a.sg.currentstate.name ~= "wr_mourning", w.sg.currentstate.name .. " " .. a.sg.currentstate.name); b:StopMourning()
+    b:Set(30); w.wr_last_strike = nil; strike("twin", s1); check("twin: whispers to the flower", w.sg.currentstate.name == "wr_strike" and w.AnimState:IsCurrentAnimation("wendy_commune_pre"), w.sg.currentstate.name); Sleep(.4); w:PushEvent("locomote"); check("can be cut short", not w.sg:HasStateTag("busy"), ""); Sleep(1.8); w.wr_twin_until = nil
+    w.sg:GoToState("hit"); b:Set(30); w.wr_last_strike = nil; strike("twin", s1); check("flinching: the strike goes, she waits", b:Get() == 0 and w.sg.currentstate.name == "hit", w.sg.currentstate.name); Sleep(.75); check("then she does it", w.sg.currentstate.name == "wr_strike", w.sg.currentstate.name); Sleep(2); w.wr_twin_until = nil
+    local rock = Spawn("cavein_boulder"); w.components.inventory:Equip(rock); w.sg:GoToState("idle"); b:Set(30); w.wr_last_strike = nil; strike("twin", s1); check("hands full: no gesture", w.AnimState:IsCurrentAnimation("heavy_idle"), ""); Sleep(.4); check("only a pause", w.sg.currentstate.name ~= "wr_strike", w.sg.currentstate.name); w.components.inventory:DropItem(rock); rock:Remove(); Sleep(2); w.wr_twin_until = nil; a.components.aura:Enable(false); a.sg:GoToState("idle")
     -- form change in the middle
     b:Set(100); strike("mourning"); a:SetToGestalt(); check("lunar form: 3 -> 1.5", a.components.combat.min_attack_period == 1.5, a.components.combat.min_attack_period)
     b:StopMourning(); check("lunar form back to 3", a.components.combat.min_attack_period == 3, ""); b:Set(30); strike("twin", s1); check("lunar twin", b:Get() == 0 and a.sg.currentstate.name == "gestalt_attack", a.sg.currentstate.name)

@@ -17,6 +17,7 @@ local function run()
     a.entity:SetCanSleep(false); Sleep(.2); a.sg:GoToState("idle"); a:SetBrain(nil); a.components.aura:Enable(false)
     local h, b, c = w.components.health, w.components.wr_bond, w.components.combat
     local function drink(p, n) local hh = p.components.inventory:GetEquippedItem(G.EQUIPSLOTS.HEAD)
+        local old = p:GetDebuff("elixir_buff"); if old and old.prefab ~= "ghostlyelixir_" .. n .. "_buff" then p:RemoveDebuff("elixir_buff") end -- one at a time here, see slots.lua
         local r = G.BufferedAction(p, hh, G.ACTIONS.APPLYELIXIR, Spawn("ghostlyelixir_" .. n)):Do(); return p:GetDebuff("elixir_buff"), r end
     local function left(buff) return buff.components.timer:GetTimeLeft("decay") end
     local function dummy(prefab, dx, dz)
@@ -54,18 +55,29 @@ local function run()
     h:SetVal(12); hit(40); h:SetVal(5); Sleep(11); check("paying never kills", near(h.currenthealth, 1, .1) and not h:IsDead() and w.wr_debt == nil, h.currenthealth)
     h:SetPercent(1); h0 = h.currenthealth; h:DoDelta(-10, nil, "hunger"); check("hunger isn't a blow", near(h0 - h.currenthealth, 10, .1) and w.wr_debt == nil, h0 - h.currenthealth)
     hit(40); h0 = h.currenthealth
-    -- vengeance
+    -- vengeance: whoever hurts her, from out of reach
+    for i, s in ipairs({ s1, s2, boss }) do s.Transform:SetPosition(ox + 8, 0, oz + i * 2 - 3) end
     bf = drink(w, "retaliation"); check("debt outlives the elixir", w.wr_debt ~= nil and not w.wr_unyielding, w.wr_debt); Sleep(11); check("and is paid", w.wr_debt == nil and near(h0 - h.currenthealth, 30, .2), h0 - h.currenthealth)
     local sp = bf.wr_spirits; local function n() return sp.count:value() end; check("three spirits, 4 min", n() == 3 and near(left(bf), 229, 2), n())
     heal(); h:SetPercent(1); h0 = h.currenthealth; w.sg:GoToState("idle"); hit(10); check("the blow still hurts, one leaves", near(h0 - h.currenthealth, 10, .1) and n() == 2, n())
-    Sleep(1.5); check("it hits the attacker for 60, only it", near(lost(s1), 60, .5) and lost(s2) == 0 and lost(neutral) == 0, lost(s1) .. " " .. lost(s2))
+    Sleep(2.2); check("it hits the attacker for 60, only it", near(lost(s1), 60, .5) and lost(s2) == 0 and lost(neutral) == 0, lost(s1) .. " " .. lost(s2))
     local far = dummy("spider", 14); c:GetAttacked(far, 5); Sleep(2.5); check("follows a far attacker", near(lost(far), 60, .5), lost(far)); far:Remove(); sp.count:set(1)
-    hit(5); check("none left", n() == 0, n()); Sleep(1.5); check("empty: no extra spirit", near(lost(s1), 120, .5), lost(s1))
+    hit(5); check("none left", n() == 0, n()); Sleep(2.2); check("empty: no extra spirit", near(lost(s1), 120, .5), lost(s1))
     prey = dummy("spider", 4); prey.components.combat:GetAttacked(w, 99999); check("a kill brings one back", n() == 1, n())
     c:GetAttacked(w, 1); c:GetAttacked(a, 1); check("not against herself or abigail", n() == 1, n()); Sleep(15.2); check("one comes back by itself", n() >= 2 and n() <= 3, n())
+    -- and whoever comes close
+    local function place(s, dx, dz) s.Transform:SetPosition(ox + dx, 0, oz + dz) end; local function calm() for _, s in ipairs({ s1, s2, neutral, boss }) do s.components.combat:SetTarget(nil) end end
+    calm(); heal(); sp.count:set(3); Sleep(1); check("quiet with nobody close", n() == 3 and lost(s1) == 0 and lost(neutral) == 0, n())
+    place(s1, 5, 0); Sleep(.4); check("one goes for a monster that comes close", n() == 2, n()); Sleep(.8); check("and hits it", lost(s1) >= 60, lost(s1)); place(s1, 9, -1); Sleep(1.5); calm()
+    heal(); sp.count:set(3); place(s1, 4, 0); place(s2, 4, 2); Sleep(.6); check("one for each", n() == 1, n()); place(s1, 9, -1); place(s2, 9, 1); Sleep(2); check("both hit once", near(lost(s1), 60, .5) and near(lost(s2), 60, .5), lost(s1) .. " " .. lost(s2))
+    calm(); heal(); sp.count:set(3); neutral.components.combat:SetTarget(w); Sleep(.4); check("a neutral one only when it's after her", n() == 2, n()); neutral.components.combat:SetTarget(nil); Sleep(1.5); calm()
+    sp.count:set(3); local asleep = Spawn("spider"); asleep:SetBrain(nil); asleep.entity:SetCanSleep(false); asleep.components.combat:SetRetargetFunction(nil); asleep.components.sleeper:GoToSleep(60); asleep.Transform:SetPosition(ox + 4, 0, oz); Sleep(.8); check("lets sleepers be", n() == 3 and asleep.components.sleeper:IsAsleep(), n()); asleep:Remove()
+    local pet = dummy("spider", 4); w.components.leader:AddFollower(pet); Sleep(.6); check("and her followers", n() == 3, n()); pet:Remove()
+    a.Transform:SetPosition(ox + 3, 0, oz); Sleep(.6); check("and abigail", n() == 3, n()); heal()
+    for i, s in ipairs({ s1, s2, boss }) do place(s, 9, i * 2 - 3) end; sp.count:set(0)
     -- wreath off
     w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
-    check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat)
+    check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat); place(s1, 2, 0); place(s2, 2, 2); place(boss, -4, 2)
     -- leech
     bf = drink(w, "slowregen"); h:SetPercent(.5); h0 = h.currenthealth; Sleep(2.1); check("leech: nothing at rest", h.currenthealth == h0 and near(left(bf), 238, 1.5), h.currenthealth - h0)
     s1.components.combat:GetAttacked(w, 1); s2.components.combat:GetAttacked(w, 1); check("leech: 2 per hit, once a second", near(h.currenthealth - h0, 2), h.currenthealth - h0)

@@ -5,8 +5,7 @@ local SpawnPrefab = GLOBAL.SpawnPrefab
 TUNING.ABIGAIL_DAMAGE.day = WR.DAY_DAMAGE
 
 local function GetElixir(inst, name)
-    local buff = inst:GetDebuff("elixir_buff")
-    return buff ~= nil and buff.prefab == name and buff or nil
+    return WR_GetElixir(inst, name) -- main/slots.lua
 end
 
 --------------------------------------------------------------------------
@@ -139,7 +138,8 @@ AddPrefabPostInit("abigail", function(inst)
             return _PushEvent(self, event, ...)
         end
         suppress_thorns = true
-        _PushEvent(self, event, ...)
+        -- With both, the shield is the longer one.
+        WR_WithElixirs(inst, { "ghostlyelixir_shield_buff", "ghostlyelixir_retaliation_buff" }, _PushEvent, self, event, ...)
         suppress_thorns = false
     end
 

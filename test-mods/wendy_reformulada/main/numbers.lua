@@ -41,6 +41,7 @@ WR = {
     DRINK_SPIRITS_MAX = 3,              -- the prefab draws 3 at most
     DRINK_SPIRIT_DAMAGE = 60,
     DRINK_SPIRIT_RETURN = 15,
+    DRINK_SPIRIT_RADIUS = 6,            -- enemies this close to Wendy are hunted
     DRINK_LEECH_TIME = 240,             -- vanilla: 20 health over 20 seconds
     DRINK_LEECH_HEAL = 2,
     DRINK_LEECH_INTERVAL = 1,
@@ -48,6 +49,9 @@ WR = {
     DRINK_WARD_PERCENT = 0.25,
     DRINK_WARD_INVINCIBLE_TIME = 1,
     DRINK_EXPERIENCE_BOND = 50,
+
+    MAX_ELIXIRS = 3,                    -- at once, on each sister
+    DRINK_SPEED_HEAVY_MULT = 0.75,      -- carrying something heavy; 0.15 without it, 0.4 in vanilla
 
     SUPER_COMBAT_TIME = 6,              -- since the last blow, for both super elixirs
 

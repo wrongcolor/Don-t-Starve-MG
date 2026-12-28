@@ -1,6 +1,6 @@
 -- The super elixirs, of darkness (Cursed Vexation) and of light (Luminous
 -- Wrath). In vanilla Wendy refuses to drink them. As on Abigail, they work
--- alongside a regular elixir.
+-- alongside the regular elixirs (main/slots.lua).
 local G = GLOBAL
 local GetTime = G.GetTime
 local SpawnPrefab = G.SpawnPrefab
@@ -16,15 +16,6 @@ G.ACTIONS.APPLYELIXIR.fn = function(act)
         end
     end
     return _apply(act)
-end
-
--- Like the regular ones, they end when the wreath comes off.
-local function EndWithWreath(buff, wendy)
-    buff:ListenForEvent("unequip", function(_, data)
-        if data ~= nil and data.eslot == G.EQUIPSLOTS.HEAD then
-            buff.components.debuff:Stop()
-        end
-    end, wendy)
 end
 
 local function CanCurse(target)
@@ -219,7 +210,6 @@ WR_OnWendyDrink("shadow", function(tunings)
     tunings.fx_player = "ghostlyelixir_player_shadow_fx"
     tunings.dripfx_player = "ghostlyelixir_player_shadow_dripfx"
     tunings.ONAPPLY_PLAYER = function(buff, wendy)
-        EndWithWreath(buff, wendy)
         buff.wr_twins = {}
         buff.wr_dealt = 0
         wendy.wr_guards = buff.wr_twins
@@ -336,7 +326,6 @@ WR_OnWendyDrink("lunar", function(tunings)
     tunings.fx_player = "ghostlyelixir_player_lunar_fx"
     tunings.dripfx_player = "ghostlyelixir_player_lunar_dripfx"
     tunings.ONAPPLY_PLAYER = function(buff, wendy)
-        EndWithWreath(buff, wendy)
         local moon = SpawnPrefab("wr_moon")
         moon.entity:SetParent(wendy.entity)
         buff.wr_moon = moon
@@ -386,8 +375,7 @@ AddPrefabPostInit("abigail", function(inst)
         if wendy == nil then
             return
         end
-        local elixir = inst:GetDebuff("super_elixir_buff")
-        if elixir == nil or elixir.prefab ~= "ghostlyelixir_lunar_buff" then
+        if WR_GetElixir(inst, "ghostlyelixir_lunar_buff") == nil then
             blows = 0
             return
         end
