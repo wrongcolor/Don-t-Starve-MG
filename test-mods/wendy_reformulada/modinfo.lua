@@ -1,7 +1,7 @@
 name = "Wendy Reformulada"
 description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre as lápides que você construir e uma barra de Vínculo que paga três golpes em dupla."
 author = "wrongcolor"
-version = "0.6.0"
+version = "0.7.0"
 
 api_version = 10
 
@@ -26,6 +26,16 @@ for i = 1, #LETTERS do
 end
 
 configuration_options = {
+    {
+        name = "ALL_SKILLS",
+        label = pt and "Árvore da Wendy completa" or "Wendy's full skill tree",
+        hover = pt and "Um ponto de insight para cada habilidade, e os caminhos de luz e sombra abertos juntos." or "An insight point for every skill, with the paths of light and shadow open together.",
+        options = {
+            { description = pt and "Liberada" or "Unlocked", data = true },
+            { description = pt and "Regras do jogo" or "Game rules", data = false },
+        },
+        default = true,
+    },
     {
         name = "KEY_TWIN",
         label = pt and "Golpe Gêmeo (30)" or "Twin Strike (30)",
