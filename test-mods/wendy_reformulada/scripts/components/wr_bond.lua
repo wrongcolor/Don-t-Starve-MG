@@ -13,6 +13,7 @@ local Bond = Class(function(self, inst)
     self.lastgain = nil
     self.lastcombat = nil
     self.mourning = nil         -- time Shared Mourning ends
+    self.window_mult = nil      -- set while she is under the Nostrum
     self.onmourningfn = nil     -- fn(inst, active)
 
     inst:DoPeriodicTask(TICK, function() self:Tick(TICK) end)
@@ -43,7 +44,7 @@ function Bond:OnAbigailHit(target, mult)
     local now = GetTime()
     local mark = self.marks[target]
     if self.mourning ~= nil
-        or mark == nil or now - mark > self.tuning.BOND_WINDOW
+        or mark == nil or now - mark > self.tuning.BOND_WINDOW * (self.window_mult or 1)
         or (self.lastgain ~= nil and now - self.lastgain < self.tuning.BOND_MIN_INTERVAL) then
         return
     end

@@ -29,6 +29,25 @@ WR = {
     -- Spectral Cure-All
     CUREALL_REVIVE_PERCENT = 0.25,
 
+    -- Elixirs Wendy drinks herself
+    DRINK_NOSTRUM_DAMAGE_MULT = 1.25,   -- she normally deals 0.75
+    DRINK_NOSTRUM_WINDOW_MULT = 2,      -- on BOND_WINDOW
+    DRINK_SPEED_MULT = 1.15,
+    DRINK_SHIELD_TIME = 240,            -- vanilla 120, both shields
+    DRINK_SHIELD_RECHARGE = 6,          -- vanilla 10
+    DRINK_GUARD_RANGE = 15,             -- how close Abigail must be to step in
+    DRINK_VENGEANCE_RECHARGE = 10,
+    DRINK_VENGEANCE_MULT = 2,           -- of what the shield blocked (up to 50)
+    DRINK_VENGEANCE_MIN = 40,
+    DRINK_VENGEANCE_RADIUS = 5,
+    DRINK_LEECH_TIME = 240,             -- vanilla: 20 health over 20 seconds
+    DRINK_LEECH_HEAL = 2,
+    DRINK_LEECH_INTERVAL = 1,
+    DRINK_WARD_TIME = 120,              -- vanilla 20, which is still the healing part
+    DRINK_WARD_PERCENT = 0.25,
+    DRINK_WARD_INVINCIBLE_TIME = 1,
+    DRINK_EXPERIENCE_BOND = 50,
+
     -- Passage of the Dead (distances in world units, 4 per turf)
     PASSAGE_MAX_GRAVES = 6,
     PASSAGE_SANITY_MIN = 15,        -- at PASSAGE_NEAR or closer

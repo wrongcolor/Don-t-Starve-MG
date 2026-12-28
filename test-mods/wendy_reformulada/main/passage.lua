@@ -8,6 +8,7 @@ local SpawnPrefab = G.SpawnPrefab
 local NS = "wendy_reformulada"
 
 table.insert(PrefabFiles, "wr_passage_glow")
+table.insert(PrefabFiles, "wr_passage_abigail")
 
 --------------------------------------------------------------------------
 -- Gravestones
@@ -118,6 +119,12 @@ local function GetSanityCost(origin, dest)
     return math.floor(cost + .5)
 end
 
+-- What the menu showed is what the trip costs, even if night falls meanwhile.
+local function GetQuotedCost(doer, origin, dest)
+    local quote = doer.components.wr_traveler ~= nil and doer.components.wr_traveler.quote or nil
+    return quote ~= nil and quote.origin == origin and quote.costs[dest] or GetSanityCost(origin, dest)
+end
+
 local function HasSanity(player, cost)
     return cost <= 0 or (player.components.sanity ~= nil and player.components.sanity.current >= cost)
 end
@@ -169,6 +176,44 @@ local function SpawnHostileGhost(pos, target)
     end)
 end
 
+-- Abigail opens the way: she dies on one gravestone and is reborn on the
+-- other. It is only for show, so it costs no bond, health or sanity. If she is
+-- resting in her flower, an apparition takes her place.
+local function PlaceApparition(trip, pos)
+    local fx = SpawnPrefab("wr_passage_abigail")
+    fx.Transform:SetPosition(pos:Get())
+    if trip.abigail ~= nil and trip.abigail:IsValid() then
+        fx:CopyLook(trip.abigail)
+    end
+    return fx
+end
+
+local function KillAbigail(trip)
+    local pos = trip.originpos
+    local ghostlybond = trip.leader.components.ghostlybond
+    trip.abigail = ghostlybond ~= nil and ghostlybond.ghost or nil
+    trip.abigail_out = WR_GetAbigail(trip.leader) ~= nil
+    if trip.abigail_out then
+        trip.abigail.Physics:Teleport(pos:Get())
+        trip.abigail.sg:GoToState("wr_passage_death")
+    else
+        PlaceApparition(trip, pos):PlayDeath()
+    end
+end
+
+local function RebirthAbigail(trip, pos)
+    local abigail = trip.abigail
+    if not trip.abigail_out then
+        PlaceApparition(trip, pos):PlayRebirth()
+    elseif abigail:IsValid() and abigail.sg:HasStateTag("wr_passage") then
+        abigail.Physics:Teleport(pos:Get())
+        -- A strong bond: she comes back scaring whatever waits there.
+        abigail.sg:GoToState("wr_passage_rebirth", trip.success
+            and trip.leader.components.wr_bond ~= nil
+            and trip.leader.components.wr_bond:Get() >= WR.PASSAGE_VANGUARD_BOND)
+    end
+end
+
 -- Called for each traveler when they are fully underground.
 local function Arrive(inst, trip)
     if trip.success == nil then
@@ -179,31 +224,31 @@ local function Arrive(inst, trip)
         if inst == trip.leader then
             inst.components.inventory:GiveItem(SpawnPrefab("ghostflower"))
             SayReason(inst, "DESTROYED")
+            RebirthAbigail(trip, trip.originpos)
         end
         return
     end
 
-    local pos = trip.dest:GetPosition()
+    -- Paid here, not on departure: a trip that fails is free, and the sanity
+    -- badge drops where the player can see it.
+    if trip.cost > 0 then
+        inst.components.sanity:DoDelta(-trip.cost)
+    end
+
+    local pos = trip.pos or trip.dest:GetPosition()
+    trip.pos = pos
     TeleportTo(inst, pos, 1.5)
     if inst.components.leader ~= nil then
         for follower in pairs(inst.components.leader.followers) do
-            if not follower:IsInLimbo() and not (follower.components.follower ~= nil and follower.components.follower.noleashing) then
+            if follower ~= trip.abigail and not follower:IsInLimbo() and not (follower.components.follower ~= nil and follower.components.follower.noleashing) then
                 TeleportTo(follower, pos, 2)
             end
         end
     end
     inst:SnapCamera()
 
-    -- A strong bond: Abigail is there first, while Wendy is still underground.
-    if inst == trip.leader and inst.components.wr_bond ~= nil
-        and inst.components.wr_bond:Get() >= WR.PASSAGE_VANGUARD_BOND then
-        local abigail = WR_GetAbigail(inst)
-        if abigail ~= nil then
-            abigail.sg:GoToState("scare")
-        end
-    end
-
     if inst == trip.leader then
+        RebirthAbigail(trip, pos)
         inst.components.wr_traveler:StartCooldown(WR.PASSAGE_COOLDOWN)
         if trip.fullmoon and math.random() < WR.PASSAGE_GHOST_CHANCE then
             SpawnHostileGhost(pos, inst)
@@ -211,7 +256,7 @@ local function Arrive(inst, trip)
     end
 end
 
-local function CanStart(doer, origin, dest)
+local function CanStart(doer, origin, dest, cost)
     if not (origin:IsValid() and dest:IsValid()
         and origin.components.wr_passage.awake and dest.components.wr_passage.awake) then
         return "DESTROYED"
@@ -219,19 +264,22 @@ local function CanStart(doer, origin, dest)
         return "TOOFAR"
     end
     return GetTravelBlock(doer)
-        or not HasSanity(doer, GetSanityCost(origin, dest)) and "NOSANITY"
+        or not HasSanity(doer, cost) and "NOSANITY"
         or nil
 end
 
-local function StartTrip(doer, origin, dest, guests)
-    local reason = CanStart(doer, origin, dest)
+local function StartTrip(doer, origin, dest, guests, cost)
+    local reason = CanStart(doer, origin, dest, cost)
     if reason ~= nil then
         SayReason(doer, reason)
         return
     end
 
-    local cost = GetSanityCost(origin, dest)
-    local trip = { leader = doer, dest = dest, fullmoon = IsFullMoon() }
+    local trip = {
+        leader = doer, dest = dest, cost = cost,
+        originpos = origin:GetPosition(),
+        fullmoon = cost == 0, -- the only free trips
+    }
 
     doer.components.inventory:ConsumeByName("ghostflower", 1)
     local travelers = { doer }
@@ -241,10 +289,8 @@ local function StartTrip(doer, origin, dest, guests)
             table.insert(travelers, guest)
         end
     end
+    KillAbigail(trip)
     for _, traveler in ipairs(travelers) do
-        if cost > 0 then
-            traveler.components.sanity:DoDelta(-cost)
-        end
         traveler.sg:GoToState("wr_passage_enter", trip)
     end
 end
@@ -261,7 +307,7 @@ local function CloseInvite(id)
         invites[id] = nil
         invite.task:Cancel()
         if invite.leader:IsValid() then
-            StartTrip(invite.leader, invite.origin, invite.dest, invite.accepted)
+            StartTrip(invite.leader, invite.origin, invite.dest, invite.accepted, invite.cost)
         end
     end
 end
@@ -272,7 +318,8 @@ local function ChooseDestination(doer, origin_id, dest_id)
         SayReason(doer, "DESTROYED")
         return
     end
-    local reason = CanStart(doer, origin, dest)
+    local cost = GetQuotedCost(doer, origin, dest)
+    local reason = CanStart(doer, origin, dest, cost)
     if reason ~= nil then
         SayReason(doer, reason)
         return
@@ -283,7 +330,6 @@ local function ChooseDestination(doer, origin_id, dest_id)
         end
     end
 
-    local cost = GetSanityCost(origin, dest)
     local waiting, count = {}, 0
     for _, player in ipairs(G.AllPlayers) do
         if player ~= doer and player:IsNear(origin, WR.PASSAGE_INVITE_RANGE)
@@ -293,14 +339,14 @@ local function ChooseDestination(doer, origin_id, dest_id)
         end
     end
     if count == 0 then
-        StartTrip(doer, origin, dest, {})
+        StartTrip(doer, origin, dest, {}, cost)
         return
     end
 
     local id = next_invite
     next_invite = next_invite + 1
     invites[id] = {
-        leader = doer, origin = origin, dest = dest,
+        leader = doer, origin = origin, dest = dest, cost = cost,
         waiting = waiting, count = count, accepted = {},
         task = G.TheWorld:DoTaskInTime(WR.PASSAGE_INVITE_TIME, function() CloseInvite(id) end),
     }
@@ -412,9 +458,11 @@ AddAction("WR_TRAVEL", STRINGS.WR_PASSAGE.ACTION_TRAVEL, function(act)
     end
 
     local dests = {}
+    local quote = { origin = grave, costs = {} }
     for _, dest in ipairs(GetGraves(doer.userid)) do
         if dest ~= grave then
             local cost = GetSanityCost(grave, dest)
+            quote.costs[dest] = cost
             local x, _, z = dest.Transform:GetWorldPosition()
             table.insert(dests, {
                 id = dest.components.wr_passage.id,
@@ -426,9 +474,11 @@ AddAction("WR_TRAVEL", STRINGS.WR_PASSAGE.ACTION_TRAVEL, function(act)
             })
         end
     end
+    doer.components.wr_traveler.quote = quote
     SendModRPCToClient(GetClientModRPC(NS, "menu"), doer.userid, G.json.encode({
         id = passage.id,
         reason = GetTravelBlock(doer),
+        rate = IsFullMoon() and "FULLMOON" or IsNight() and "NIGHT" or nil,
         dests = dests,
     }))
     return true
@@ -459,8 +509,82 @@ for _, sg in ipairs({ "wilson", "wilson_client" }) do
 end
 
 --------------------------------------------------------------------------
--- Sinking into the ground. Coming out reuses the vanilla town portal exit,
--- for about 2 seconds in total.
+-- Abigail's death and rebirth. Going through her vanilla "dissipate" state
+-- would count as recalling her, so she has her own states.
+
+local DEATH_TIMEOUT = 6 -- in case Wendy never arrives (disconnected)
+
+local function LockAbigail(inst)
+    inst.Physics:Stop()
+    inst.components.locomotor:Stop()
+    inst.components.health:SetInvincible(true)
+    inst.components.aura:Enable(false)
+    inst.AnimState:SetFinalOffset(1) -- in front of the gravestone
+end
+
+local function UnlockAbigail(inst)
+    inst:Show()
+    inst.components.health:SetInvincible(false)
+    if not inst:HasTag("gestalt") then
+        inst.components.aura:Enable(true)
+    end
+    inst.AnimState:SetFinalOffset(0)
+end
+
+AddStategraphState("abigail", G.State{
+    name = "wr_passage_death",
+    tags = { "busy", "noattack", "nointerrupt", "dissipate", "nocommand", "wr_passage" },
+
+    onenter = function(inst)
+        LockAbigail(inst)
+        inst.AnimState:PlayAnimation("dissipate")
+        WR_FX.AbigailDeath(inst)
+        inst.sg:SetTimeout(DEATH_TIMEOUT)
+    end,
+
+    timeline =
+    {
+        G.TimeEvent(24 * FRAMES, function(inst)
+            inst:Hide()
+        end),
+    },
+
+    ontimeout = function(inst)
+        inst.sg:GoToState("wr_passage_rebirth")
+    end,
+
+    onexit = UnlockAbigail,
+})
+
+AddStategraphState("abigail", G.State{
+    name = "wr_passage_rebirth",
+    tags = { "busy", "noattack", "nointerrupt", "nocommand" },
+
+    onenter = function(inst, scare)
+        LockAbigail(inst)
+        inst:Hide()
+        inst.sg.statemem.scare = scare
+    end,
+
+    timeline =
+    {
+        -- The screen is still dark before this.
+        G.TimeEvent(10 * FRAMES, function(inst)
+            inst:Show()
+            inst.AnimState:PlayAnimation("appear")
+            WR_FX.AbigailRebirth(inst)
+        end),
+        G.TimeEvent(22 * FRAMES, function(inst)
+            inst.sg:GoToState(inst.sg.statemem.scare and "scare" or "idle")
+        end),
+    },
+
+    onexit = UnlockAbigail,
+})
+
+--------------------------------------------------------------------------
+-- Wendy watches her sister go, then sinks into the ground after her. Coming
+-- out reuses the vanilla town portal exit, once Abigail is already there.
 
 local COLLISION = G.COLLISION
 
@@ -478,25 +602,29 @@ AddStategraphState("wilson", G.State{
             inst.components.playercontroller:Enable(false)
         end
 
-        inst.AnimState:PlayAnimation("townportal_enter_pre")
-        inst.sg.statemem.fx = SpawnPrefab("townportalsandcoffin_fx")
-        inst.sg.statemem.fx.Transform:SetPosition(inst.Transform:GetWorldPosition())
-        WR_FX.Dirt(inst.sg.statemem.fx)
-        WR_FX.Sink(inst)
+        inst:ForceFacePoint(trip.originpos:Get())
+        inst.AnimState:PlayAnimation("idle_loop", true)
     end,
 
     timeline =
     {
-        G.TimeEvent(8 * FRAMES, function(inst)
+        G.TimeEvent(16 * FRAMES, function(inst)
+            inst.AnimState:PlayAnimation("townportal_enter_pre")
+            inst.sg.statemem.fx = SpawnPrefab("townportalsandcoffin_fx")
+            inst.sg.statemem.fx.Transform:SetPosition(inst.Transform:GetWorldPosition())
+            WR_FX.Dirt(inst.sg.statemem.fx)
+            WR_FX.Sink(inst)
+        end),
+        G.TimeEvent(24 * FRAMES, function(inst)
             inst.DynamicShadow:Enable(false)
         end),
-        G.TimeEvent(14 * FRAMES, function(inst)
+        G.TimeEvent(30 * FRAMES, function(inst)
             inst:ScreenFade(false, .4)
         end),
-        G.TimeEvent(18 * FRAMES, function(inst)
+        G.TimeEvent(34 * FRAMES, function(inst)
             inst:Hide()
         end),
-        G.TimeEvent(30 * FRAMES, function(inst)
+        G.TimeEvent(46 * FRAMES, function(inst)
             Arrive(inst, inst.sg.statemem.trip)
             inst.sg:GoToState("exittownportal_pre")
             WR_FX.Dirt(inst.sg.statemem.fx)
@@ -505,7 +633,9 @@ AddStategraphState("wilson", G.State{
     },
 
     onexit = function(inst)
-        inst.sg.statemem.fx:KillFX()
+        if inst.sg.statemem.fx ~= nil then
+            inst.sg.statemem.fx:KillFX()
+        end
         inst.Physics:SetCollisionMask(
             COLLISION.WORLD, COLLISION.OBSTACLES, COLLISION.SMALLOBSTACLES, COLLISION.CHARACTERS, COLLISION.GIANTS)
         inst.components.health:SetInvincible(false)

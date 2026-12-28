@@ -52,6 +52,15 @@ function WR_FX.Emerge(inst)
     At("attune_ghost_in_fx", inst)
 end
 
+function WR_FX.AbigailDeath(abigail)
+    Sound(abigail, "dontstarve/ghost/ghost_girl_howl")
+end
+
+function WR_FX.AbigailRebirth(abigail)
+    On("abigail_rising_twinkles_fx", abigail)
+    Sound(abigail, "dontstarve/characters/wendy/abigail/howl")
+end
+
 function WR_FX.Twin(wendy, abigail)
     On("abigail_rising_twinkles_fx", wendy)
     Sound(abigail, "dontstarve/ghost/ghost_girl_howl")

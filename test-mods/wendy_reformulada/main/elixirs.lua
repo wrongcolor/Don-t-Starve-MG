@@ -1,5 +1,5 @@
--- Only what the elixirs do to Abigail changes. Players share the same buff
--- prefabs, so every hook below checks the target.
+-- What the elixirs do to Abigail. Players share the same buff prefabs, so every
+-- hook below checks the target; see drinks.lua for Wendy.
 local FindEntities = function(...) return GLOBAL.TheSim:FindEntities(...) end
 local GetTime = GLOBAL.GetTime
 

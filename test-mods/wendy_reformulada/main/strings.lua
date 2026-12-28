@@ -24,6 +24,32 @@ for name, text in pairs(DESCRIPTIONS[locale] or DESCRIPTIONS.en) do
     STRINGS.RECIPE_DESC[name] = text
 end
 
+-- What Wendy says when she examines one: what it does if she drinks it.
+local DRINKS = {
+    en = {
+        GHOSTLYELIXIR_ATTACK = "If I drink it, I'll see in the dark and strike harder beside her.",
+        GHOSTLYELIXIR_RETALIATION = "If I drink it, whoever hurts me gets it back twofold.",
+        GHOSTLYELIXIR_SHIELD = "If I drink it, it stops a blow and Abigail steps in for me.",
+        GHOSTLYELIXIR_SPEED = "If I drink it, my feet get lighter on any ground.",
+        GHOSTLYELIXIR_SLOWREGEN = "If I drink it, every strike closes one of my wounds.",
+        GHOSTLYELIXIR_FASTREGEN = "If I drink it, it heals me. And death will have to come back later.",
+        GHOSTLYELIXIR_REVIVE = "If I drink it, I'll feel closer to Abigail.",
+    },
+    pt = {
+        GHOSTLYELIXIR_ATTACK = "Se eu beber, enxergo no escuro e bato mais forte ao lado dela.",
+        GHOSTLYELIXIR_RETALIATION = "Se eu beber, quem me ferir recebe em dobro.",
+        GHOSTLYELIXIR_SHIELD = "Se eu beber, ele segura um golpe e a Abigail entra na frente.",
+        GHOSTLYELIXIR_SPEED = "Se eu beber, meus passos ficam leves em qualquer chão.",
+        GHOSTLYELIXIR_SLOWREGEN = "Se eu beber, cada golpe meu fecha uma ferida.",
+        GHOSTLYELIXIR_FASTREGEN = "Se eu beber, ele me cura. E a morte vai ter que voltar depois.",
+        GHOSTLYELIXIR_REVIVE = "Se eu beber, me sinto mais perto da Abigail.",
+    },
+}
+
+for name, text in pairs(DRINKS[locale] or DRINKS.en) do
+    STRINGS.CHARACTERS.WENDY.DESCRIBE[name] = text
+end
+
 local PASSAGE = {
     en = {
         ACTION_WAKE = "Awaken",
@@ -31,6 +57,8 @@ local PASSAGE = {
         TITLE = "Passage of the Dead",
         CHOOSE = "Where to?  Each trip costs 1 Mourning Glory.",
         COST = "sanity: {cost}",
+        COST_NIGHT = "sanity: {cost}, half price at night",
+        COST_FULLMOON = "free on a full moon",
         EMPTY = "No other gravestone is awake.",
         SLEEP = "Put this one to sleep",
         LIST = "Show as a list",
@@ -59,6 +87,8 @@ local PASSAGE = {
         TITLE = "Passagem dos Mortos",
         CHOOSE = "Para onde?  Cada viagem custa 1 Mourning Glory.",
         COST = "sanidade: {cost}",
+        COST_NIGHT = "sanidade: {cost}, metade por ser noite",
+        COST_FULLMOON = "de graça na lua cheia",
         EMPTY = "Nenhuma outra lápide está desperta.",
         SLEEP = "Adormecer esta",
         LIST = "Ver em lista",

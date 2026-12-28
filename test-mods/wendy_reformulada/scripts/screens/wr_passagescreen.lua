@@ -9,7 +9,7 @@ local function ShortName(name)
     return name:utf8len() > MAX_NAME_LENGTH and name:utf8sub(1, MAX_NAME_LENGTH).."..." or name
 end
 
--- data: { name, reason, dests = { { id, name, cost, ok } } }
+-- data: { name, reason, rate, dests = { { id, name, cost, ok } } }
 local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
     Screen._ctor(self, "WRPassageScreen")
 
@@ -29,7 +29,7 @@ local PassageScreen = Class(Screen, function(self, data, ontravel, onsleep)
 
     self.buttons = {}
     for i, dest in ipairs(data.dests) do
-        local label = ShortName(dest.name).."  ("..subfmt(S.COST, { cost = dest.cost })..")"
+        local label = ShortName(dest.name).."  ("..subfmt(data.rate ~= nil and S["COST_"..data.rate] or S.COST, { cost = dest.cost })..")"
         local button = self.proot:AddChild(TEMPLATES.StandardButton(function()
             self:Close()
             ontravel(dest.id)

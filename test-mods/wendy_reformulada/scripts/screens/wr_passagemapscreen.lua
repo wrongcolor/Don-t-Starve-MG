@@ -16,7 +16,7 @@ local function ShortName(name)
     return name:utf8len() > MAX_NAME_LENGTH and name:utf8sub(1, MAX_NAME_LENGTH).."..." or name
 end
 
--- data: { reason, dests = { { id, name, cost, ok, x, z } } }
+-- data: { reason, rate, dests = { { id, name, cost, ok, x, z } } }
 local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, onsleep, onlist)
     MapScreen._ctor(self, owner)
 
@@ -42,8 +42,8 @@ local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, 
         if not marker.enabled then
             anim:SetMultColour(.45, .45, .5, 1)
         end
-        marker.label = marker:AddChild(Text(CHATFONT_OUTLINE, 20, ShortName(dest.name), UICOLOURS.WHITE))
-        marker.label:SetPosition(0, -34)
+        marker.label = marker:AddChild(Text(CHATFONT_OUTLINE, 20, ShortName(dest.name).."\n"..dest.cost, UICOLOURS.WHITE))
+        marker.label:SetPosition(0, -44)
         self.markers[i] = marker
     end
 
@@ -95,7 +95,7 @@ function PassageMapScreen:SetAimed(marker)
         or marker ~= nil and not marker.dest.ok and S.REASONS.NOSANITY
         or nil
     self.subtitle:SetString(marker ~= nil
-        and ShortName(marker.dest.name).."  ("..subfmt(S.COST, { cost = marker.dest.cost })..")"..(reason ~= nil and "  -  "..reason or "")
+        and ShortName(marker.dest.name).."  ("..subfmt(self.data.rate ~= nil and S["COST_"..self.data.rate] or S.COST, { cost = marker.dest.cost })..")"..(reason ~= nil and "  -  "..reason or "")
         or reason or S.CHOOSE)
 end
 
