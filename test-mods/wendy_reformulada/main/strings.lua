@@ -1,0 +1,118 @@
+local STRINGS = GLOBAL.STRINGS
+
+local DESCRIPTIONS = {
+    en = {
+        GHOSTLYELIXIR_ATTACK = "Abigail hits hard even in daylight.",
+        GHOSTLYELIXIR_RETALIATION = "Her shield stores the blows, then bursts.",
+        GHOSTLYELIXIR_SHIELD = "A longer shield that draws enemies to her.",
+        GHOSTLYELIXIR_SPEED = "Faster, with a trail that slows enemies.",
+        GHOSTLYELIXIR_SLOWREGEN = "Abigail heals with every strike.",
+        GHOSTLYELIXIR_FASTREGEN = "Heals fast and cheats death once.",
+    },
+    pt = {
+        GHOSTLYELIXIR_ATTACK = "Abigail bate forte até de dia.",
+        GHOSTLYELIXIR_RETALIATION = "O escudo guarda os golpes e explode.",
+        GHOSTLYELIXIR_SHIELD = "Escudo mais longo, que atrai os inimigos.",
+        GHOSTLYELIXIR_SPEED = "Mais rápida, com rastro que atrasa inimigos.",
+        GHOSTLYELIXIR_SLOWREGEN = "Abigail se cura a cada golpe.",
+        GHOSTLYELIXIR_FASTREGEN = "Cura rápido e evita a morte uma vez.",
+    },
+}
+
+local locale = GLOBAL.LOC.GetLocaleCode()
+for name, text in pairs(DESCRIPTIONS[locale] or DESCRIPTIONS.en) do
+    STRINGS.RECIPE_DESC[name] = text
+end
+
+local PASSAGE = {
+    en = {
+        ACTION_WAKE = "Awaken",
+        ACTION_TRAVEL = "Travel",
+        TITLE = "Passage of the Dead",
+        CHOOSE = "Where to?  Each trip costs 1 Mourning Glory.",
+        COST = "sanity: {cost}",
+        EMPTY = "No other gravestone is awake.",
+        SLEEP = "Put this one to sleep",
+        LIST = "Show as a list",
+        CANCEL = "Cancel",
+        INVITE = "{name} wants to take you along. It costs {cost} sanity.",
+        ACCEPT = "Go",
+        DECLINE = "Stay",
+        REASONS = {
+            NOTYOURS = "This grave does not answer to me.",
+            FULL = "Too many graves are awake. One must sleep first.",
+            DEAD = "I can't do that now.",
+            RIDING = "I have to dismount first.",
+            HEAVY = "I'm carrying too much weight.",
+            COMBAT = "Not while I'm being hurt.",
+            COOLDOWN = "The passage needs to rest.",
+            NOFLOWER = "I need a Mourning Glory.",
+            NOSANITY = "My mind wouldn't endure the trip.",
+            TOOFAR = "I'm too far from the grave.",
+            DESTROYED = "The other side is gone.",
+            WAITING = "Who is coming with us?",
+        },
+    },
+    pt = {
+        ACTION_WAKE = "Despertar",
+        ACTION_TRAVEL = "Viajar",
+        TITLE = "Passagem dos Mortos",
+        CHOOSE = "Para onde?  Cada viagem custa 1 Mourning Glory.",
+        COST = "sanidade: {cost}",
+        EMPTY = "Nenhuma outra lápide está desperta.",
+        SLEEP = "Adormecer esta",
+        LIST = "Ver em lista",
+        CANCEL = "Cancelar",
+        INVITE = "{name} quer levar você junto. Custa {cost} de sanidade.",
+        ACCEPT = "Ir",
+        DECLINE = "Ficar",
+        REASONS = {
+            NOTYOURS = "Esta lápide não responde a mim.",
+            FULL = "Há lápides demais despertas. Uma precisa dormir.",
+            DEAD = "Não posso fazer isso agora.",
+            RIDING = "Preciso desmontar primeiro.",
+            HEAVY = "Estou carregando peso demais.",
+            COMBAT = "Não enquanto estão me ferindo.",
+            COOLDOWN = "A passagem precisa descansar.",
+            NOFLOWER = "Preciso de uma Mourning Glory.",
+            NOSANITY = "Minha mente não aguentaria a viagem.",
+            TOOFAR = "Estou longe demais da lápide.",
+            DESTROYED = "O outro lado se foi.",
+            WAITING = "Quem vem com a gente?",
+        },
+    },
+}
+
+STRINGS.WR_PASSAGE = PASSAGE[locale] or PASSAGE.en
+
+local BOND = {
+    en = {
+        REASONS = {
+            NOABIGAIL = "I need Abigail by my side.",
+            NOBOND = "Our bond isn't strong enough yet.",
+            NOTARGET = "There is nothing for us to strike.",
+            NOGROUND = "There is no ground beneath her.",
+            BUSY = "Not now.",
+            MOURNING = "We share this pain, Abigail.",
+        },
+    },
+    pt = {
+        REASONS = {
+            NOABIGAIL = "Preciso da Abigail ao meu lado.",
+            NOBOND = "Nosso vínculo ainda está fraco.",
+            NOTARGET = "Não há nada para golpearmos.",
+            NOGROUND = "Não há chão embaixo dela.",
+            BUSY = "Agora não.",
+            MOURNING = "Dividimos esta dor, Abigail.",
+        },
+    },
+}
+
+STRINGS.WR_BOND = BOND[locale] or BOND.en
+
+-- Characters with their own speech table never fall back to GENERIC here.
+for _, character in ipairs({ "GENERIC", "WENDY" }) do
+    local ACTIONFAIL = STRINGS.CHARACTERS[character].ACTIONFAIL
+    ACTIONFAIL.WR_WAKE_GRAVE = STRINGS.WR_PASSAGE.REASONS
+    ACTIONFAIL.WR_TRAVEL = STRINGS.WR_PASSAGE.REASONS
+end

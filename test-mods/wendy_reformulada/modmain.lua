@@ -1,0 +1,13 @@
+-- Hand-written mod (not generated from a ModProject): it changes the vanilla
+-- Wendy/Abigail instead of adding new content. Every balance number lives in
+-- main/numbers.lua.
+PrefabFiles = {}
+
+modimport("main/numbers")
+modimport("main/strings")
+modimport("main/abigail")
+modimport("main/elixirs")
+modimport("main/summon")
+modimport("main/effects")
+modimport("main/bond")
+modimport("main/passage")
