@@ -116,25 +116,9 @@ local function run()
     Sleep(4); check("slow ends", near(s.components.locomotor:ExternalSpeedMultiplier(), 1), s.components.locomotor:ExternalSpeedMultiplier())
     a.Transform:SetPosition(sx - 2, 0, sz)
 
-    -- leech
-    local s2 = dummy("spider", 1)
-    elixir("slowregen"); h:SetPercent(0.5); h0 = h.currenthealth; a.wr_last_leech = nil; Sleep(3)
-    check("no passive regen", h.currenthealth == h0, h.currenthealth - h0)
-    a.components.aura:OnTick(); check("4 per swing, 2 targets", near(h.currenthealth - h0, 4), h.currenthealth - h0)
-    check("both hit", s2.components.health.currenthealth < 5000, s2.components.health.currenthealth)
-    Sleep(1); a.components.aura:OnTick(); check("8 after 2 swings", near(h.currenthealth - h0, 8), h.currenthealth - h0)
-
-    -- cure-all
-    local b = elixir("fastregen"); h:SetPercent(0.1); h0 = h.currenthealth; Sleep(2.1)
-    check("cure 20/s", near(h.currenthealth - h0, 40, 0.5), h.currenthealth - h0)
-    h:DoDelta(-9999, nil, "test", true, nil, true)
-    check("cheats death at 25%", near(h.currenthealth, 150), h.currenthealth)
-    local rec = b:GetSaveRecord(); check("spent flag saved", rec.data ~= nil and rec.data.wr_revive_used == true, "")
-    local copy = G.SpawnSaveRecord(rec); check("spent flag loaded", copy.wr_revive_used == true, ""); copy:Remove()
-    b = elixir("fastregen"); check("new dose restores", not b.wr_revive_used, "")
-    h:DoDelta(-9999, nil, "test", true, nil, true); check("cheats again", not h:IsDead(), h.currenthealth)
+    a:RemoveDebuff("elixir_buff"); h:SetPercent(1); w.components.health:SetPercent(1)
     local san = w.components.sanity.current
-    h:DoDelta(-9999, nil, "test", true, nil, true); check("second death is real", h:IsDead(), h.currenthealth)
+    h:DoDelta(-9999, nil, "test", true, nil, true); check("death without the elixir", h:IsDead(), h.currenthealth)
     check("bond 3 -> 2", gb.bondlevel == 2, gb.bondlevel)
     check("sanity -30", near(san - w.components.sanity.current, 30, 1), san - w.components.sanity.current)
     Sleep(4); check("recalled", gb.notsummoned, a.sg.currentstate.name)

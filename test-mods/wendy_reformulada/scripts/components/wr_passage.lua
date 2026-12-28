@@ -1,6 +1,5 @@
--- On every gravestone (server only). Remembers which Wendy built it and
--- whether it is awake. The grave urn stores a full save record of the
--- gravestone it moves, so ownership survives being replanted.
+-- On every gravestone (server only). Remembers whether it is awake, and which
+-- Wendy awoke it. A sleeping gravestone belongs to nobody.
 local Passage = Class(function(self, inst)
     self.inst = inst
     self.owner = nil
@@ -47,6 +46,7 @@ function Passage:SetAwake(awake)
     else
         registry.graves[self.id] = nil
         self.id = nil
+        self:SetOwner(nil)
         if self.glow ~= nil and self.glow:IsValid() then
             self.glow:Remove()
         end
@@ -72,13 +72,13 @@ function Passage:OnRemoveEntity()
 end
 
 function Passage:OnSave()
-    return self.owner ~= nil and { owner = self.owner, awake = self.awake or nil } or nil
+    return self.awake and { owner = self.owner, awake = true } or nil
 end
 
 function Passage:OnLoad(data)
-    if data.owner ~= nil then
+    if data.owner ~= nil and data.awake then -- older versions also saved who built it
         self:SetOwner(data.owner)
-        self:SetAwake(data.awake == true)
+        self:SetAwake(true)
     end
 end
 

@@ -114,24 +114,6 @@ AddPrefabPostInit("abigail", function(inst)
         return _DoDelta(self, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb, ...)
     end
 
-    -- Spectral Cure-All: cheat death once per dose. Health:Kill() sets
-    -- _ignore_maxdamagetakenperhit and must still kill her.
-    local _SetVal = health.SetVal
-    health.SetVal = function(self, val, ...)
-        if val <= 0 and self.currenthealth > 0 and not self._ignore_maxdamagetakenperhit then
-            local buff = GetElixir(inst, "ghostlyelixir_fastregen_buff")
-            if buff ~= nil and not buff.wr_revive_used then
-                buff.wr_revive_used = true
-                val = self:GetMaxWithPenalty() * WR.CUREALL_REVIVE_PERCENT
-                local fx = SpawnPrefab("ghostlyelixir_fastregen_fx")
-                if fx ~= nil then
-                    fx.entity:SetParent(inst.entity)
-                end
-            end
-        end
-        return _SetVal(self, val, ...)
-    end
-
     local _PushEvent = inst.PushEvent
     inst.PushEvent = function(self, event, ...)
         if event ~= "attacked" then
@@ -153,20 +135,4 @@ AddPrefabPostInit("abigail", function(inst)
             ReleaseVengeance(inst)
         end
     end
-
-    -- Revenant Restorative: heals once per swing, however many it hits.
-    inst:ListenForEvent("onhitother", function(inst)
-        local buff = GetElixir(inst, "ghostlyelixir_slowregen_buff")
-        if buff == nil or health:IsDead() then
-            return
-        end
-        local now = GetTime()
-        if inst.wr_last_leech ~= nil and now - inst.wr_last_leech < WR.LEECH_MIN_INTERVAL then
-            return
-        end
-        inst.wr_last_leech = now
-        -- buff.slowed: the blossom sisturn skill doubles the duration and
-        -- halves the healing, as in vanilla.
-        health:DoDelta(WR.LEECH_HEAL * (buff.slowed and 0.5 or 1), true, buff.prefab)
-    end)
 end)

@@ -1,4 +1,4 @@
--- Passage of the Dead: Wendy travels between gravestones she built and awoke.
+-- Passage of the Dead: Wendy travels between gravestones she awoke, whoever built them.
 local G = GLOBAL
 local ACTIONS = G.ACTIONS
 local STRINGS = G.STRINGS
@@ -20,29 +20,6 @@ AddPrefabPostInit("gravestone", function(inst)
 
     if G.TheWorld.ismastersim then
         inst:AddComponent("wr_passage")
-    end
-end)
-
--- The recipe places a proxy that spawns the real gravestone once the epitaph
--- is written, without telling it who built it.
-local building_for = nil
-
-AddPrefabPostInit("wendy_recipe_gravestone", function(inst)
-    local writeable = inst.components.writeable
-    if writeable == nil then
-        return
-    end
-    local _onwritingended = writeable.onwritingended
-    writeable.onwritingended = function(inst, ...)
-        building_for = writeable.writer_userid
-        _onwritingended(inst, ...)
-        building_for = nil
-    end
-end)
-
-AddComponentPostInit("wr_passage", function(self)
-    if building_for ~= nil then
-        self:SetOwner(building_for)
     end
 end)
 
@@ -445,13 +422,14 @@ AddAction("WR_WAKE_GRAVE", STRINGS.WR_PASSAGE.ACTION_WAKE, function(act)
     local passage = grave ~= nil and grave.components.wr_passage or nil
     if passage == nil or passage.awake or act.invobject == nil then
         return false
-    elseif passage.owner ~= act.doer.userid or act.doer.components.wr_traveler == nil then
+    elseif act.doer.components.wr_traveler == nil then
         return false, "NOTYOURS"
-    elseif #GetGraves(passage.owner) >= WR.PASSAGE_MAX_GRAVES then
+    elseif #GetGraves(act.doer.userid) >= WR.PASSAGE_MAX_GRAVES then
         return false, "FULL"
     end
     act.invobject.components.stackable:Get():Remove()
     WR_FX.WakeGrave(grave)
+    passage:SetOwner(act.doer.userid)
     passage:SetAwake(true)
     return true
 end)
@@ -495,20 +473,19 @@ AddAction("WR_TRAVEL", STRINGS.WR_PASSAGE.ACTION_TRAVEL, function(act)
 end)
 ACTIONS.WR_TRAVEL.rmb = true
 
-local function IsOwnGrave(target, doer)
-    return target._wr_owner ~= nil and target._wr_owner:value() ~= ""
-        and target._wr_owner:value() == doer.userid
-        and doer:HasTag("ghostlyfriend") and not doer:HasTag("playerghost")
+-- Any sleeping gravestone can be awakened. Once awake, it answers to whoever did it.
+local function CanUseGraves(doer)
+    return doer:HasTag("ghostlyfriend") and not doer:HasTag("playerghost")
 end
 
 AddComponentAction("USEITEM", "wr_gravewaker", function(inst, doer, target, actions)
-    if IsOwnGrave(target, doer) and not target._wr_awake:value() then
+    if target._wr_awake ~= nil and not target._wr_awake:value() and CanUseGraves(doer) then
         table.insert(actions, ACTIONS.WR_WAKE_GRAVE)
     end
 end)
 
 AddComponentAction("SCENE", "wr_passage", function(inst, doer, actions, right)
-    if right and IsOwnGrave(inst, doer) and inst._wr_awake:value() then
+    if right and inst._wr_awake:value() and inst._wr_owner:value() == doer.userid and CanUseGraves(doer) then
         table.insert(actions, ACTIONS.WR_TRAVEL)
     end
 end)

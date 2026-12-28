@@ -90,7 +90,7 @@ OnWendyDrink("speed", function(tunings)
 end)
 
 --------------------------------------------------------------------------
--- Helpers, also used by main/superdrinks.lua.
+-- Helpers, also used by main/superdrinks.lua and main/healing.lua.
 
 -- Whoever is already fighting Wendy or her friends, around a point. Neutral
 -- creatures nearby are left out of it. `always` counts even if it isn't.
@@ -106,16 +106,17 @@ local function ForEachFoe(wendy, pos, radius, always, fn)
 end
 WR_ForEachFoe = ForEachFoe
 
--- fn() when either sister kills something that could fight.
+-- fn(victim) when either sister kills something that could fight.
 local function OnSistersKill(buff, wendy, fn)
     buff:ListenForEvent("entity_death", function(_, data)
         local killer = data ~= nil and data.afflicter or nil
         if killer ~= nil and data.inst ~= nil and data.inst.components.combat ~= nil
             and (killer == wendy or killer:HasTag("abigail") and killer._playerlink == wendy) then
-            fn()
+            fn(data.inst)
         end
     end, G.TheWorld)
 end
+WR_OnSistersKill = OnSistersKill
 
 --------------------------------------------------------------------------
 -- Unyielding Draught: the pain comes later. Most of each blow becomes a debt
@@ -307,89 +308,6 @@ OnWendyDrink("retaliation", function(tunings)
         if buff.wr_spirits ~= nil and buff.wr_spirits:IsValid() then
             buff.wr_spirits:Remove()
         end
-    end
-end)
-
---------------------------------------------------------------------------
--- Revenant Restorative: heals when she hits, instead of over 20 seconds.
-
-OnWendyDrink("slowregen", function(tunings)
-    tunings.DURATION_PLAYER = WR.DRINK_LEECH_TIME
-    tunings.TICK_FN_PLAYER = function() end
-    tunings.ONAPPLY_PLAYER = function(buff, wendy)
-        buff:ListenForEvent("onhitother", function(_, data)
-            local target = data ~= nil and data.target or nil
-            local now = GetTime()
-            if target == nil or target.components.health == nil
-                or target:HasTag("wall") or target:HasTag("structure")
-                or wendy.components.health:IsDead()
-                or (buff.wr_last_leech ~= nil and now - buff.wr_last_leech < WR.DRINK_LEECH_INTERVAL) then
-                return
-            end
-            buff.wr_last_leech = now
-            wendy.components.health:DoDelta(WR.DRINK_LEECH_HEAL, true, buff.prefab)
-        end, wendy)
-    end
-end)
-
---------------------------------------------------------------------------
--- Spectral Cure-All: the vanilla healing, then it stays as a ward that cheats
--- death once and is spent.
-
-OnWendyDrink("fastregen", function(tunings, buff)
-    local healtime = tunings.DURATION_PLAYER
-    local _tick = tunings.TICK_FN_PLAYER
-    tunings.DURATION_PLAYER = WR.DRINK_WARD_TIME
-
-    local function HealTimeLeft()
-        return (buff.components.timer:GetTimeLeft("decay") or 0) - (WR.DRINK_WARD_TIME - healtime)
-    end
-    tunings.TICK_FN_PLAYER = function(buff, wendy)
-        if HealTimeLeft() > -.01 then
-            _tick(buff, wendy)
-        end
-    end
-    -- The arrow on the health badge lasts as long as what announced it, so it
-    -- gets something that goes away with the healing, not with the ward.
-    tunings.ONAPPLY_PLAYER = function(buff, wendy)
-        buff:DoTaskInTime(0, function() -- the timer is set right after this
-            local time = HealTimeLeft()
-            if time > 0 then
-                buff.wr_arrow = G.CreateEntity()
-                buff.wr_arrow.persists = false
-                buff.wr_arrow:DoTaskInTime(time, buff.wr_arrow.Remove)
-                wendy:PushEvent("starthealthregen", buff.wr_arrow)
-            end
-        end)
-    end
-    tunings.ONDETACH_PLAYER = function(buff)
-        if buff.wr_arrow ~= nil and buff.wr_arrow:IsValid() then
-            buff.wr_arrow:Remove()
-        end
-    end
-end)
-
-AddPrefabPostInit("wendy", function(inst)
-    if not G.TheWorld.ismastersim then
-        return
-    end
-    local health = inst.components.health
-    local _SetVal = health.SetVal
-    health.SetVal = function(self, val, ...)
-        -- Health:Kill() sets _ignore_maxdamagetakenperhit and must still kill.
-        if val <= 0 and self.currenthealth > 0 and not self._ignore_maxdamagetakenperhit then
-            local buff = WR_GetElixir(inst, "ghostlyelixir_fastregen_buff")
-            if buff ~= nil and not buff.wr_revive_used then
-                buff.wr_revive_used = true
-                buff:DoTaskInTime(0, function() buff.components.debuff:Stop() end)
-                val = self:GetMaxWithPenalty() * WR.DRINK_WARD_PERCENT
-                -- Same timer as Soul Swap, so the rest of a swarm can't undo it.
-                inst.wr_swap_until = math.max(inst.wr_swap_until or 0, GetTime() + WR.DRINK_WARD_INVINCIBLE_TIME)
-                inst:AddChild(SpawnPrefab("ghostlyelixir_player_fastregen_fx"))
-                inst:AddChild(SpawnPrefab("elixir_player_forcefield"))
-            end
-        end
-        return _SetVal(self, val, ...)
     end
 end)
 

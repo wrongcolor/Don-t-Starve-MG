@@ -19,48 +19,11 @@ local function OnAbigailBuff(prefab, fn)
     end)
 end
 
+WR_OnAbigailBuff = OnAbigailBuff -- also used by main/healing.lua
+
 local function CanAct(abigail)
     return abigail:IsValid() and not abigail.inlimbo and not abigail.components.health:IsDead()
 end
-
---------------------------------------------------------------------------
--- Revenant Restorative: no passive regen, see "onhitother" in abigail.lua.
-
-AddPrefabPostInit("ghostlyelixir_slowregen_buff", function(inst)
-    if inst.potion_tunings == nil then
-        return
-    end
-    -- The table is shared by every buff of this type: copy it.
-    local tunings = {}
-    for k, v in pairs(inst.potion_tunings) do
-        tunings[k] = v
-    end
-    tunings.TICK_FN = function() end
-    tunings.ONAPPLY = nil -- the "regenerating" arrow on the health badge
-    inst.potion_tunings = tunings
-end)
-
---------------------------------------------------------------------------
--- Spectral Cure-All: remember a spent revive across saves, and give it back
--- when a new dose is applied.
-
-AddPrefabPostInit("ghostlyelixir_fastregen_buff", function(inst)
-    local debuff = inst.components.debuff
-    if debuff == nil then
-        return
-    end
-    inst.OnSave = function(inst, data)
-        data.wr_revive_used = inst.wr_revive_used
-    end
-    inst.OnLoad = function(inst, data)
-        inst.wr_revive_used = data ~= nil and data.wr_revive_used or nil
-    end
-    local _onextendedfn = debuff.onextendedfn
-    debuff.onextendedfn = function(buff, ...)
-        buff.wr_revive_used = nil
-        _onextendedfn(buff, ...)
-    end
-end)
 
 --------------------------------------------------------------------------
 -- Unyielding Draught: pulls enemies that are already fighting onto Abigail.

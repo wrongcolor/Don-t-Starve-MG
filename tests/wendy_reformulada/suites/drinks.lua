@@ -78,22 +78,8 @@ local function run()
     -- wreath off
     w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
     check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat); place(s1, 2, 0); place(s2, 2, 2); place(boss, -4, 2)
-    -- leech
-    bf = drink(w, "slowregen"); h:SetPercent(.5); h0 = h.currenthealth; Sleep(2.1); check("leech: nothing at rest", h.currenthealth == h0 and near(left(bf), 238, 1.5), h.currenthealth - h0)
-    s1.components.combat:GetAttacked(w, 1); s2.components.combat:GetAttacked(w, 1); check("leech: 2 per hit, once a second", near(h.currenthealth - h0, 2), h.currenthealth - h0)
-    Sleep(1.05); s1.components.combat:GetAttacked(w, 1); check("leech: again", near(h.currenthealth - h0, 4), h.currenthealth - h0)
-    -- cure-all
-    local arrow = 0; w:ListenForEvent("starthealthregen", function() arrow = arrow + 1 end)
-    bf = drink(w, "fastregen"); h:SetPercent(.1); h0 = h.currenthealth; Sleep(3.1); check("cure: 5 per second", near(h.currenthealth - h0, 15, .1) and arrow == 1, (h.currenthealth - h0) .. " " .. arrow)
-    local tm = bf.components.timer; tm:SetTimeLeft("decay", 101.5); Sleep(4); h0 = h.currenthealth; Sleep(3); check("cure: healing stops after 20 s, ward stays", h.currenthealth == h0 and w:HasDebuff("elixir_buff"), h.currenthealth - h0)
-    hit(9999); check("ward: 25% health", near(h.currenthealth, h:GetMaxWithPenalty() * .25, .1), h.currenthealth); h0 = h.currenthealth
-    hit(9999); check("ward: a second hit right after does nothing", h.currenthealth == h0, h.currenthealth); Sleep(1.2)
-    check("ward: spent", not w:HasDebuff("elixir_buff") and not h:IsInvincible(), "")
     -- experience
     b:Set(20); drink(w, "revive"); check("experience: +50 bond", b:Get() == 70, b:Get()); Sleep(2); check("not fading yet", b:Get() == 70, b:Get())
-    -- a real save and load of the ward
-    bf = drink(w, "fastregen"); bf.components.timer:SetTimeLeft("decay", 60); rec = w.components.debuffable:OnSave(); w:RemoveDebuff("elixir_buff"); w.components.debuffable:OnLoad(rec); bf = w:GetDebuff("elixir_buff")
-    h:SetPercent(.5); h0 = h.currenthealth; Sleep(2.1); check("loaded: time kept, no extra healing", bf and left(bf) < 60 and h.currenthealth == h0, bf and left(bf)); hit(9999); check("loaded ward works", not h:IsDead(), h.currenthealth); Sleep(1.2)
     -- other characters
     local o = player("wilson", "TEST2", ox, oz + 4); local oh = o.components.health
     oh:SetPercent(.5); bf = drink(o, "slowregen"); h0 = oh.currenthealth; Sleep(3.1); check("wilson: vanilla regen", near(oh.currenthealth - h0, 3, 1.1) and near(left(bf), 17, 1.5), oh.currenthealth - h0)

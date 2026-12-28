@@ -17,6 +17,7 @@ Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, 
 | `drinks` | Elixires que a Wendy bebe |
 | `superdrinks1`, `superdrinks2` | Elixires da escuridão (1) e da luz (2), na Wendy e na Abigail (partes de `superdrinks.lua`) |
 | `elixir_fx` | Desenho dos espíritos, das sombras e da lua, que um servidor sem tela não executa |
+| `healing` | Os dois elixires de cura, nas duas irmãs |
 | `slots` | Até três elixires juntos em cada irmã, os ícones deles e o peso com o Vigor Mortis |
 | `skilltree` | Árvore de habilidades completa, sem estragar o perfil do jogador |
 | `config` | Tela de configuração, e um mundo com as regras mudadas nela |

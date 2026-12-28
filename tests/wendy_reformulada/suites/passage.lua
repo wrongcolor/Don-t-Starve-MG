@@ -41,12 +41,12 @@ local function run()
     local a = build("Casa", ox + 6, oz + 2)
     local fx, fz = land(900); local b = build("Longe", fx, fz)
     local nx, nz = land(120); local c = build("Perto", nx, nz)
-    check("built graves owned", a and b and c and a.components.wr_passage.owner == "TEST" and a._wr_owner:value() == "TEST", a and a.components.wr_passage:GetName())
+    check("graves built, nobody's yet", a and b and c and a.components.wr_passage.owner == nil and a._wr_owner:value() == "", a and a.components.wr_passage:GetName())
     local nat = Spawn("gravestone"); nat.Transform:SetPosition(ox + 9, 0, oz)
-    check("natural grave has no owner", nat.components.wr_passage.owner == nil, "")
-    local acts = {}; Spawn("ghostflower"):CollectActions("USEITEM", w, nat, acts); check("no wake on natural", #acts == 0, #acts)
+    local acts = {}; Spawn("ghostflower"):CollectActions("USEITEM", w, nat, acts); check("wake offered on a natural one", acts[1] == ACT.WR_WAKE_GRAVE, #acts)
     acts = {}; Spawn("ghostflower"):CollectActions("USEITEM", w, a, acts); check("wake offered", acts[1] == ACT.WR_WAKE_GRAVE, #acts)
-    local ok, why = wake(nat); check("wake natural refused", not ok and why == "NOTYOURS", why)
+    local ok, why = wake(nat); check("natural one awakes", ok and nat.components.wr_passage.awake and nat._wr_owner:value() == "TEST", why); nat:Remove()
+    acts = {}; local other_ = player("wilson", "TEST9", ox + 3, oz + 3); Spawn("ghostflower"):CollectActions("USEITEM", other_, a, acts); check("only for a Wendy", #acts == 0, #acts); other_:Remove()
     check("fail line", G.GetActionFailString(w, "WR_WAKE_GRAVE", "FULL") == G.STRINGS.WR_PASSAGE.REASONS.FULL, G.GetActionFailString(w, "WR_WAKE_GRAVE", "FULL"))
     acts = {}; a:CollectActions("SCENE", w, acts, true); local n = 0; for _, v in ipairs(acts) do if v == ACT.WR_TRAVEL then n = n + 1 end end
     check("no travel while asleep", n == 0, n)
@@ -149,13 +149,20 @@ local function run()
     check("dug leaves network", not (a:IsValid() and a.components.wr_passage.awake), "")
     urn = G.SpawnSaveRecord(urn:GetSaveRecord()); urn.components.deployable.ondeploy(urn, G.Vector3(ox - 6, 0, oz), w); Sleep(0.1)
     local moved = G.TheSim:FindEntities(ox - 6, 0, oz, 0.5, { "grave" })[1]
-    check("moved keeps owner, asleep", moved and moved.components.wr_passage.owner == "TEST" and not moved.components.wr_passage.awake and moved.components.wr_passage:GetName() == "Casa", moved)
+    check("moved: asleep, same name", moved and moved.components.wr_passage.owner == nil and not moved.components.wr_passage.awake and moved.components.wr_passage:GetName() == "Casa", moved)
     check("moved can wake", moved and wake(moved), "")
+    -- a natural one, moved with the urn
+    nat = Spawn("gravestone"); nat.Transform:SetPosition(ox + 9, 0, oz); urn = Spawn("graveurn"); G.BufferedAction(w, nat, ACT.GRAVEDIG, urn):Do(); Sleep(0.1)
+    urn.components.deployable.ondeploy(urn, G.Vector3(ox - 6, 0, oz + 6), w); Sleep(0.1); nat = G.TheSim:FindEntities(ox - 6, 0, oz + 6, 0.5, { "grave" })[1]
+    acts = {}; Spawn("ghostflower"):CollectActions("USEITEM", w, nat, acts); check("moved natural one can wake", acts[1] == ACT.WR_WAKE_GRAVE and wake(nat), nat); nat:Remove()
+    -- saved by an older version: built, never awake
+    copy = Spawn("gravestone"); copy.components.wr_passage:OnLoad({ owner = "SOMEONE" }); copy.Transform:SetPosition(ox + 9, 0, oz); check("older save", wake(copy) and copy.components.wr_passage.owner == "TEST", ""); copy:Remove()
     -- second Wendy: her own network
     local w2 = player("wendy", "TEST3", ox + 3, oz + 3); Sleep(0.5)
-    local other = Spawn("gravestone"); other.Transform:SetPosition(ox + 9, 0, oz - 3); other.components.wr_passage:SetOwner("TEST3")
-    ok, why = wake(other); check("cannot wake another's", not ok and why == "NOTYOURS", why)
-    check("she wakes hers", G.BufferedAction(w2, other, ACT.WR_WAKE_GRAVE, Spawn("ghostflower")):Do(), "")
+    local other = Spawn("gravestone"); other.Transform:SetPosition(ox + 9, 0, oz - 3)
+    check("she wakes hers", G.BufferedAction(w2, other, ACT.WR_WAKE_GRAVE, Spawn("ghostflower")):Do() and other.components.wr_passage.owner == "TEST3", "")
+    acts = {}; other:CollectActions("SCENE", w, acts, true); Spawn("ghostflower"):CollectActions("USEITEM", w, other, acts); n = 0; for _, v in ipairs(acts) do if v == ACT.WR_TRAVEL or v == ACT.WR_WAKE_GRAVE then n = n + 1 end end
+    check("cannot take another's awake one", n == 0 and not wake(other) and other.components.wr_passage.owner == "TEST3", n)
     goto_(moved); reset(); sent = {}; G.BufferedAction(w, moved, ACT.WR_TRAVEL):Do()
     local seen = false; for _, v in ipairs(G.json.decode(sent[1].args[1]).dests) do seen = seen or v.id == other.components.wr_passage.id end
     check("not listed for the first", not seen, sent[1].args[1])

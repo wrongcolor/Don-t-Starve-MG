@@ -22,12 +22,21 @@ WR = {
     TRAIL_SPEED_MULT = 0.7,
     TRAIL_SLOW_TIME = 2,
 
-    -- Revenant Restorative
-    LEECH_HEAL = 4,
-    LEECH_MIN_INTERVAL = 0.4,       -- merges the hits of a single swing
+    -- Revenant Restorative, on either sister
+    HARVEST_DAMAGE = 120,           -- for each soul torn out
+    HARVEST_PERIOD = 1,             -- seconds between two souls
+    HARVEST_MAX_WAITING = 5,
+    HARVEST_HEAL = 20,              -- each soul, on Abigail
+    HEALING_SISTER_RADIUS = 20,     -- how far the other sister can be, for both healing elixirs
 
-    -- Spectral Cure-All
-    CUREALL_REVIVE_PERCENT = 0.25,
+    -- Spectral Cure-All, on either sister
+    FLOWERS_TIME = 240,             -- vanilla 30 on Abigail, 20 on Wendy
+    FLOWERS_MAX = 3,                -- the prefab draws 3 at most
+    FLOWERS_HEALTH = 0.5,           -- below this, one opens
+    FLOWERS_HEAL = 0.3,             -- of her max health
+    FLOWERS_HEAL_SISTER = 0.15,     -- of the other sister's
+    FLOWERS_PERIOD = 5,             -- seconds between two
+    FLOWERS_REVIVE = 0.25,          -- health for each one left when she would die
 
     -- Elixirs Wendy drinks herself
     DRINK_NOSTRUM_DAMAGE_MULT = 1.25,   -- she normally deals 0.75
@@ -42,12 +51,9 @@ WR = {
     DRINK_SPIRIT_DAMAGE = 60,
     DRINK_SPIRIT_RETURN = 15,
     DRINK_SPIRIT_RADIUS = 6,            -- enemies this close to Wendy are hunted
-    DRINK_LEECH_TIME = 240,             -- vanilla: 20 health over 20 seconds
-    DRINK_LEECH_HEAL = 2,
-    DRINK_LEECH_INTERVAL = 1,
-    DRINK_WARD_TIME = 120,              -- vanilla 20, which is still the healing part
-    DRINK_WARD_PERCENT = 0.25,
-    DRINK_WARD_INVINCIBLE_TIME = 1,
+    DRINK_HARVEST_TIME = 240,           -- vanilla: 20 health over 20 seconds
+    DRINK_HARVEST_HEAL = 5,             -- each soul
+    DRINK_FLOWERS_INVINCIBLE_TIME = 1,  -- after cheating death
     DRINK_EXPERIENCE_BOND = 50,
 
     MAX_ELIXIRS = 3,                    -- at once, on each sister

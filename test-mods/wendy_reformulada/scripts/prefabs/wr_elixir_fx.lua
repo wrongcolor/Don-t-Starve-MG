@@ -1,6 +1,6 @@
--- What Wendy's elixirs put on screen: the vengeful spirits, the shadow twin
--- and her private moon. Everything is drawn with the game's own animations.
--- main/drinks.lua and main/superdrinks.lua run them from the server.
+-- What the elixirs put on screen: the vengeful spirits, the healing flowers,
+-- the shadow twin and the private moon. Everything is drawn with the game's own animations.
+-- main/drinks.lua, healing.lua and superdrinks.lua run them from the server.
 
 -- An animation with a single, centered image, used to show any other image.
 -- It must ask for the image's frame 0: most images have no other.
@@ -103,7 +103,66 @@ local function spirits_fn()
 end
 
 --------------------------------------------------------------------------
--- One of them, going after somebody.
+-- The healing flowers, circling the other way and higher up.
+
+local FLOWER_RADIUS = 1.1
+local FLOWER_HEIGHT = 1.3
+local FLOWER_SPEED = -1
+
+local flower_assets =
+{
+    Asset("ANIM", "anim/abigail_flower_rework.zip"),
+}
+
+local function UpdateFlowers(inst)
+    local x, y, z = inst.Transform:GetWorldPosition()
+    local visible = OwnerIsVisible(inst)
+    for i, flower in ipairs(inst.flowers) do
+        if visible and i <= inst.count:value() then
+            local angle = GetTime() * FLOWER_SPEED + i * TWOPI / #inst.flowers
+            flower.Transform:SetPosition(x + math.cos(angle) * FLOWER_RADIUS,
+                y + FLOWER_HEIGHT + math.sin(GetTime() * 2 + i * 2) * .1, z + math.sin(angle) * FLOWER_RADIUS)
+            flower:Show()
+        else
+            flower:Hide()
+        end
+    end
+end
+
+local function RemoveFlowers(inst)
+    for _, flower in ipairs(inst.flowers) do
+        flower:Remove()
+    end
+end
+
+local function flowers_fn()
+    local inst = MakeFx()
+    inst.count = net_tinybyte(inst.GUID, "wr_flowers.count")
+
+    if not TheNet:IsDedicated() then
+        inst.flowers = {}
+        for i = 1, 3 do
+            local flower = MakeLocalFx()
+            flower.AnimState:SetBank("abigail_flower_rework")
+            flower.AnimState:SetBuild("abigail_flower_rework")
+            flower.AnimState:PlayAnimation("level3_loop", true)
+            flower.AnimState:SetTime(math.random() * 1.9)
+            flower.AnimState:HideSymbol("shdw") -- it isn't on the ground
+            flower.AnimState:SetLightOverride(.3)
+            flower:Hide()
+            inst.flowers[i] = flower
+        end
+        inst:DoPeriodicTask(0, UpdateFlowers)
+        inst:ListenForEvent("onremove", RemoveFlowers)
+    end
+
+    inst.entity:SetPristine()
+    inst.persists = false
+    return inst
+end
+
+--------------------------------------------------------------------------
+-- A single spirit, going after somebody: a vengeful one or a harvested soul.
 
 local CHASE_SPEED = 14
 local CHASE_TIME = 5
@@ -524,6 +583,7 @@ end
 
 return Prefab("wr_spirits", spirits_fn, spirit_assets),
     Prefab("wr_spirit", spirit_fn, spirit_assets),
+    Prefab("wr_flowers", flowers_fn, flower_assets),
     Prefab("wr_twin", twin_fn, twin_assets),
     Prefab("wr_moon", moon_fn, moon_assets),
     Prefab("wr_moonfall", moonfall_fn, moon_assets),

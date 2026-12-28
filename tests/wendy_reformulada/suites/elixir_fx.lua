@@ -36,6 +36,7 @@ local function run()
     f:Finish(); Sleep(.4); check("fades", f.strength < .3, f.strength); local ring, beam = f.ring, f.beam; Sleep(.5); check("circle removed", not f:IsValid() and not ring:IsValid() and not beam:IsValid(), "")
 
     local b = draw("wr_burst"); b.Transform:SetPosition(x, 0, z); b.radius:set(4); Sleep(.2); ring = b.ring; Sleep(1.1); check("burst removed", not b:IsValid() and not ring:IsValid(), "")
+    s = draw("wr_flowers"); s.entity:SetParent(owner.entity); s.count:set(1); Sleep(.2); check("one flower shown, around her", s.flowers[1].entity:IsVisible() and not s.flowers[2].entity:IsVisible(), ""); all = s.flowers; s:Remove(); check("flowers removed with her", not all[1]:IsValid(), "")
     draw("wr_spirit"):Remove()
     local t = draw("wr_twin"); t:Vanish(); Sleep(1); check("twin fades away", not t:IsValid(), "")
     print("WRTEST DONE")
