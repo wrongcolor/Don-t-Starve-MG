@@ -10,7 +10,7 @@ JOBS="${JOBS:-3}"      # servers at the same time
 LIMIT="${LIMIT:-150}"  # seconds per server
 EXE=dontstarve_dedicated_server_nullrenderer_x64.exe
 
-ALL="passage passage:caves passage_scene passage_scene:caves bond1 bond2 drinks superdrinks1 superdrinks2 elixir_fx slots skilltree abigail map_effects restart"
+ALL="passage passage:caves passage_scene passage_scene:caves bond1 bond2 drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config abigail map_effects restart"
 [ $# -gt 0 ] || set -- $ALL
 
 [ -f "$SERVER/bin64/$EXE" ] || { echo "Dedicated server not found. Set DST_SERVER."; exit 2; }
@@ -27,7 +27,7 @@ install() { # source folder, name
     MADE+=("$to"); cp -r "$1" "$to"
 }
 install "$MOD" wendy_reformulada
-for part in abigail passage passage_scene restart bond1 bond2 map_effects drinks superdrinks1 superdrinks2 elixir_fx slots skilltree; do
+for part in abigail passage passage_scene restart bond1 bond2 map_effects drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config; do
     rm -rf "$WORK/mod"; mkdir -p "$WORK/mod"; cp "$HERE/modinfo.lua" "$WORK/mod/"
     case $part in
         bond?) sed "1s/.*/local PART = ${part#bond}/" "$HERE/suites/bond.lua" > "$WORK/mod/modmain.lua" ;;
@@ -45,7 +45,9 @@ serve() { # suite, world folder, port
     # LAN servers only accept ports 10998-11018. Any other becomes 10999, and
     # two servers on the same port never finish starting.
     printf '[NETWORK]\nserver_port = %s\n[SHARD]\nis_master = true\n[STEAM]\nmaster_server_port = %s\nauthentication_port = %s\n' "$port" $((port + 1000)) $((port + 2000)) > "$c/Master/server.ini"
-    echo "return { wendy_reformulada = { enabled = true }, wr_test_$suite = { enabled = true } }" > "$c/Master/modoverrides.lua"
+    local options=""
+    [ "$suite" = config ] && options=", configuration_options = { TWIN_COST = 5, SWAP_COST = 30, MOURNING_COST = 75, BOND_GAIN = 8, DAY_DAMAGE = 30, MAX_ELIXIRS = 1, PASSAGE_COOLDOWN = 0, PASSAGE_SANITY_MULT = 2 }"
+    echo "return { wendy_reformulada = { enabled = true$options }, wr_test_$suite = { enabled = true } }" > "$c/Master/modoverrides.lua"
     case $2 in *_caves) echo 'return { override_enabled = true, preset = "DST_CAVE", location = "cave", overrides = { world_size = "small" } }' > "$c/Master/worldgenoverride.lua" ;; esac
     for _ in 1 2; do
         rm -f "$log"

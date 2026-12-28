@@ -87,6 +87,7 @@ WR = {
     PASSAGE_SANITY_MAX = 40,        -- at PASSAGE_FAR or farther
     PASSAGE_NEAR = 100,
     PASSAGE_FAR = 800,
+    PASSAGE_SANITY_MULT = 1,        -- on both
     PASSAGE_NIGHT_MULT = 0.5,       -- free on a full moon
     PASSAGE_GHOST_CHANCE = 0.25,    -- full moon only
     PASSAGE_COOLDOWN = 15,
@@ -107,19 +108,32 @@ WR = {
     STRIKE_MIN_INTERVAL = 0.5,
 
     -- Twin Strike
-    TWIN_COST = 30,
+    TWIN_COST = 10,
     TWIN_DAMAGE_MULT = 2,
     TWIN_WINDOW = 3,
     TWIN_RANGE = 15,
 
     -- Soul Swap
-    SWAP_COST = 40,
+    SWAP_COST = 20,
     SWAP_INVINCIBLE_TIME = 0.5,
 
     -- Shared Mourning
-    MOURNING_COST = 100,
+    MOURNING_COST = 50,
     MOURNING_TIME = 10,
     MOURNING_ATTACK_SPEED = 2,
     MOURNING_SHARE = 0.5,
     MOURNING_MIN_HEALTH = 0.1,      -- of Abigail's max health
 }
+
+-- What the world's configuration screen changes, see modinfo.lua.
+for _, name in ipairs({
+    "TWIN_COST", "SWAP_COST", "MOURNING_COST", "BOND_GAIN",
+    "DAY_DAMAGE",
+    "MAX_ELIXIRS", "DRINK_TWIN_COST", "DRINK_TWIN_MAX", "DRINK_MOON_DAMAGE", "DRINK_MOON_TIME_TO_FALL",
+    "PASSAGE_MAX_GRAVES", "PASSAGE_COOLDOWN", "PASSAGE_SANITY_MULT",
+}) do
+    local value = GetModConfigData(name)
+    if value ~= nil then
+        WR[name] = value
+    end
+end

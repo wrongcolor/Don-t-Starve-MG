@@ -255,6 +255,9 @@ STRIKES.swap = {
 STRIKES.mourning = {
     cost = WR.MOURNING_COST,
     fn = function(wendy, abigail)
+        if wendy.components.wr_bond:IsMourning() then -- a second one would add nothing
+            return "ALREADY"
+        end
         wendy.components.wr_bond:StartMourning(WR.MOURNING_TIME)
         WR_Gesture(wendy, "mourning")
         WR_AbigailGesture(abigail, "wr_mourning")
@@ -327,7 +330,7 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
         for _, cost in ipairs({ WR.TWIN_COST, WR.SWAP_COST, WR.MOURNING_COST }) do
             if shown < cost and value >= cost then -- another strike is ready
                 badge:PulseGreen()
-                G.TheFrontEnd:GetSound():PlaySound("dontstarve/characters/wendy/abigail/level_change/"..(cost == WR.BOND_MAX and "2" or "1"), nil, .5)
+                G.TheFrontEnd:GetSound():PlaySound("dontstarve/characters/wendy/abigail/level_change/"..(cost == WR.MOURNING_COST and "2" or "1"), nil, .5)
                 break
             end
         end

@@ -112,7 +112,7 @@ local function GetSanityCost(origin, dest)
     end
     local dist = math.sqrt(origin:GetDistanceSqToInst(dest))
     local t = G.math.clamp((dist - WR.PASSAGE_NEAR) / (WR.PASSAGE_FAR - WR.PASSAGE_NEAR), 0, 1)
-    local cost = WR.PASSAGE_SANITY_MIN + t * (WR.PASSAGE_SANITY_MAX - WR.PASSAGE_SANITY_MIN)
+    local cost = (WR.PASSAGE_SANITY_MIN + t * (WR.PASSAGE_SANITY_MAX - WR.PASSAGE_SANITY_MIN)) * WR.PASSAGE_SANITY_MULT
     if IsNight() then
         cost = cost * WR.PASSAGE_NIGHT_MULT
     end
