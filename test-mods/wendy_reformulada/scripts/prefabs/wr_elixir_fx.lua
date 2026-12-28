@@ -155,53 +155,131 @@ local function spirit_fn()
 end
 
 --------------------------------------------------------------------------
--- The shadow twin: repeats one swing, then fades.
+-- A shadow of Abigail: pitch black, smaller than her, only the eyes and the
+-- flower stand out. It follows Wendy, dives when she strikes, can be targeted,
+-- and is gone after a single blow. main/superdrinks.lua tells it what to do.
 
 local twin_assets =
 {
-    Asset("ANIM", "anim/wendy.zip"),
-    Asset("ANIM", "anim/player_attacks.zip"),
+    Asset("ANIM", "anim/player_ghost_withhat.zip"),
+    Asset("ANIM", "anim/ghost_abigail_commands.zip"),
+    Asset("ANIM", "anim/ghost_abigail_shadow_build.zip"),
 }
 
-local TWIN_ALPHA = .75
+local TWIN_SCALE = .8
+local TWIN_SHADE = .12
+local TWIN_DISTANCE = 2.2 -- from Wendy, while following
+local TWIN_STAY = 1.2 -- seconds by the target after a dive
+local TWIN_DIVE = 1.2 -- how far it dives
 
-local function Fade(inst)
-    inst.alpha = inst.alpha - .15
-    if inst.alpha <= 0 then
-        inst:Remove()
-    else
-        inst.AnimState:SetMultColour(0, 0, 0, inst.alpha)
+local function Vanish(inst)
+    if inst.vanishing then
+        return
+    end
+    inst.vanishing = true
+    if inst.followtask ~= nil then
+        inst.followtask:Cancel()
+        inst.followtask = nil
+    end
+    inst.Physics:Stop()
+    inst.Physics:SetActive(false)
+    inst:AddTag("NOCLICK")
+    inst:AddTag("notarget")
+    inst:AddTag("noattack")
+    inst.Transform:SetNoFaced()
+    inst.AnimState:PlayAnimation("dissipate")
+    inst:DoTaskInTime(inst.AnimState:GetCurrentAnimationLength(), inst.Remove)
+end
+
+local function KillInOneBlow(inst)
+    if not inst.components.health:IsDead() then
+        inst.components.health:Kill()
     end
 end
 
--- Holding what Wendy holds.
-local function CopyWeapon(inst, wendy)
-    local build, symbol
-    if wendy.components.inventory:GetEquippedItem(EQUIPSLOTS.HANDS) ~= nil then
-        build, symbol = wendy.AnimState:GetSymbolOverride("swap_object")
+local function UpdateFollow(inst, wendy)
+    if GetTime() < inst.busy or not wendy:IsValid() then
+        return
     end
-    if build ~= nil and symbol ~= nil then
-        inst.AnimState:OverrideSymbol("swap_object", build, symbol)
-        inst.AnimState:Show("ARM_carry")
-        inst.AnimState:Hide("ARM_normal")
+    local x, _, z = wendy.Transform:GetWorldPosition()
+    x, z = x + math.cos(inst.angle) * TWIN_DISTANCE, z + math.sin(inst.angle) * TWIN_DISTANCE
+    local dist = math.sqrt(inst:GetDistanceSqToPoint(x, 0, z))
+    inst.Transform:SetNoFaced()
+    if dist > 20 then -- she travelled
+        inst.Physics:Teleport(x, 0, z)
+    elseif dist > (inst.moving and .5 or 1.5) then
+        inst.moving = true
+        inst:ForceFacePoint(x, 0, z)
+        inst.Physics:SetMotorVel(math.clamp(dist * 3, 5, 12), 0, 0)
+    elseif inst.moving then
+        inst.moving = false
+        inst.Physics:Stop()
     end
+end
+
+-- angle: her place around Wendy.
+local function Follow(inst, wendy, angle)
+    inst.angle = angle
+    local x, _, z = wendy.Transform:GetWorldPosition()
+    inst.Physics:Teleport(x + math.cos(angle) * TWIN_DISTANCE, 0, z + math.sin(angle) * TWIN_DISTANCE)
+    inst.components.follower:SetLeader(wendy)
+    inst.AnimState:PlayAnimation("appear")
+    inst.AnimState:PushAnimation("idle", true)
+    inst.followtask = inst:DoPeriodicTask(3 * FRAMES, UpdateFollow, 0, wendy)
+end
+
+-- Comes out of the shadows by the target and dives, landing on x, z.
+local function Dive(inst, x, z, target)
+    local tx, _, tz = target.Transform:GetWorldPosition()
+    local dx, dz = VecUtil_Normalize(x - tx, z - tz)
+    SpawnPrefab("shadow_puff").Transform:SetPosition(inst.Transform:GetWorldPosition())
+    inst.Physics:Stop()
+    inst.Physics:Teleport(x + dx * TWIN_DIVE, 0, z + dz * TWIN_DIVE)
+    inst.moving = false
+    inst.busy = GetTime() + TWIN_STAY
+    inst.Transform:SetEightFaced()
+    inst:ForceFacePoint(tx, 0, tz)
+    inst.AnimState:PlayAnimation("abigail_attack_pre")
+    inst.AnimState:PushAnimation("abigail_attack_pst", false)
+    inst.AnimState:PushAnimation("idle", true)
+    if inst.divetask ~= nil then
+        inst.divetask:Cancel()
+    end
+    inst.divetask = inst:DoTaskInTime(.2, function()
+        if not inst.vanishing then
+            inst.Physics:SetMotorVel(TWIN_DIVE / .2, 0, 0)
+            inst.divetask = inst:DoTaskInTime(.2, function() inst.Physics:Stop() end)
+        end
+    end)
 end
 
 local function twin_fn()
-    local inst = MakeFx()
+    local inst = CreateEntity()
+    inst.entity:AddTransform()
     inst.entity:AddAnimState()
     inst.entity:AddSoundEmitter()
+    inst.entity:AddNetwork()
 
-    inst.Transform:SetFourFaced()
-    inst.AnimState:SetBank("wilson")
-    inst.AnimState:SetBuild("wendy")
-    inst.AnimState:PlayAnimation("atk_pre")
-    inst.AnimState:PushAnimation("atk", false)
-    inst.AnimState:Hide("ARM_carry")
-    inst.AnimState:Hide("HAT")
-    inst.AnimState:Hide("HAIR_HAT")
-    inst.AnimState:SetMultColour(0, 0, 0, TWIN_ALPHA)
-    inst.AnimState:UsePointFiltering(true)
+    -- Through everything but the ground, so it never pushes Wendy.
+    MakeGhostPhysics(inst, 1, .5)
+    inst.Physics:SetCollisionMask(COLLISION.GROUND)
+
+    inst.Transform:SetNoFaced()
+    inst.Transform:SetScale(TWIN_SCALE, TWIN_SCALE, TWIN_SCALE)
+    inst.AnimState:SetBank("ghost")
+    inst.AnimState:SetBuild("ghost_abigail_shadow_build")
+    inst.AnimState:PlayAnimation("idle", true)
+    for _, symbol in ipairs({ "ghost_body", "ghost_tail", "ghost_FX" }) do
+        inst.AnimState:SetSymbolMultColour(symbol, TWIN_SHADE, TWIN_SHADE, TWIN_SHADE, 1)
+    end
+    for _, symbol in ipairs({ "ghost_eyes", "angry_ghost_eyes" }) do
+        inst.AnimState:SetSymbolLightOverride(symbol, .6)
+    end
+
+    inst:AddTag("companion")
+    inst:AddTag("soulless")
+    inst:AddTag("noauradamage") -- Abigail's
+    inst:AddTag("NOBLOCK")
 
     inst.entity:SetPristine()
     if not TheWorld.ismastersim then
@@ -209,9 +287,20 @@ local function twin_fn()
     end
 
     inst.persists = false
-    inst.alpha = TWIN_ALPHA
-    inst.CopyWeapon = CopyWeapon
-    inst:DoPeriodicTask(2 * FRAMES, Fade, 18 * FRAMES)
+    inst.entity:SetCanSleep(false) -- asleep, it would stop following her
+    inst.busy = 0
+    inst.Follow = Follow
+    inst.Dive = Dive
+    inst.Vanish = Vanish
+
+    inst:AddComponent("health")
+    inst.components.health:SetMaxHealth(1)
+    inst.components.health.nofadeout = true
+    inst:AddComponent("combat")
+    inst:AddComponent("follower")
+    -- Even a blow too weak to hurt.
+    inst:ListenForEvent("attacked", KillInOneBlow)
+    inst:ListenForEvent("death", Vanish)
     return inst
 end
 
@@ -287,7 +376,7 @@ local function moon_fn()
 end
 
 --------------------------------------------------------------------------
--- The full moon falling on somebody, then the circle of moonlight it leaves.
+-- The full moon falling, then the moonlight around it.
 
 local FALL_TIME = .4
 local FALL_HEIGHT = 9
@@ -309,7 +398,8 @@ local function UpdateCircle(inst)
     local strength = math.clamp(time / .25, 0, 1) * (inst.ending:value() and 0 or 1)
     inst.strength = inst.strength + math.clamp(strength - inst.strength, -.1, .15)
     local pulse = inst.strength * (.8 + .2 * math.sin(time * 3))
-    inst.ring.AnimState:SetMultColour(pulse * .75, pulse * .9, pulse, pulse)
+    -- Faint, as it covers most of the screen.
+    inst.ring.AnimState:SetMultColour(pulse * .4, pulse * .48, pulse * .55, pulse * .5)
     inst.beam.AnimState:SetMultColour(pulse * .4, pulse * .5, pulse * .6, pulse * .5)
 end
 
@@ -343,7 +433,7 @@ local function moonfall_fn()
     inst.Light:SetColour(170 / 255, 200 / 255, 1)
     inst.Light:SetIntensity(.8)
     inst.Light:SetFalloff(.6)
-    inst.Light:SetRadius(5)
+    inst.Light:SetRadius(10)
     inst.Light:Enable(false)
 
     inst.radius = net_float(inst.GUID, "wr_moonfall.radius", "radiusdirty")
@@ -372,7 +462,7 @@ local function moonfall_fn()
         local function Resize()
             local scale = 2 * inst.radius:value() / RING_SIZE
             inst.ring.AnimState:SetScale(scale, scale)
-            inst.beam.AnimState:SetScale(scale * .7, scale * .5)
+            inst.beam.AnimState:SetScale(3.5, 2.5)
         end
         inst:ListenForEvent("radiusdirty", Resize)
         inst.falltask = inst:DoPeriodicTask(0, UpdateFall)

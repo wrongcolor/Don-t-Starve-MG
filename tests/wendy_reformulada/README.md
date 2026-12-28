@@ -15,7 +15,7 @@ Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, 
 | `abigail` | Invocação, dano, morte e elixires na Abigail |
 | `bond1`, `bond2` | Barra de Vínculo e os três golpes (partes de `bond.lua`) |
 | `drinks` | Elixires que a Wendy bebe |
-| `superdrinks` | Elixires da escuridão e da luz, na Wendy e na Abigail |
+| `superdrinks1`, `superdrinks2` | Elixires da escuridão (1) e da luz (2), na Wendy e na Abigail (partes de `superdrinks.lua`) |
 | `elixir_fx` | Desenho dos espíritos, da gêmea e da lua, que um servidor sem tela não executa |
 | `skilltree` | Árvore de habilidades completa, sem estragar o perfil do jogador |
 | `passage` | Lápides, custo, convites, lua cheia e urna |

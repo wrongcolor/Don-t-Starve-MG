@@ -49,8 +49,86 @@ local function Curse(target, source, time)
     end
 end
 
+-- Either sister hit something or was hit moments ago.
+local function InCombat(wendy)
+    local last = wendy.components.wr_bond.lastcombat
+    return last ~= nil and GetTime() - last < WR.SUPER_COMBAT_TIME
+end
+
 --------------------------------------------------------------------------
--- Darkness on Wendy: a twin made of shadow repeats each of her blows.
+-- Darkness on Wendy: shadows of Abigail repeat each of her blows and draw
+-- the enemies away from her. One blow undoes a twin. A long fight brings more
+-- of them, peace leaves only one.
+
+local function IsUp(twin)
+    return twin:IsValid() and not twin.vanishing
+end
+
+local function AddTwin(buff, wendy)
+    local used = {}
+    for _, twin in ipairs(buff.wr_twins) do
+        used[twin.wr_slot] = true
+    end
+    local slot = 1
+    while used[slot] do
+        slot = slot + 1
+    end
+
+    local twin = SpawnPrefab("wr_twin")
+    twin.wr_slot = slot
+    twin:Follow(wendy, slot * G.TWOPI / WR.DRINK_TWIN_MAX)
+    SpawnPrefab("shadow_puff_large_front").Transform:SetPosition(twin.Transform:GetWorldPosition())
+    table.insert(buff.wr_twins, twin)
+    local function Forget()
+        G.table.removearrayvalue(buff.wr_twins, twin)
+    end
+    buff:ListenForEvent("death", Forget, twin)
+    buff:ListenForEvent("onremove", Forget, twin)
+    twin:ListenForEvent("attacked", function()
+        if wendy:IsValid() then
+            wendy.components.wr_bond:TouchCombat()
+        end
+    end)
+end
+
+-- Whoever is after Wendy goes after a twin instead, bosses too.
+local function Lure(buff, wendy, only)
+    if #buff.wr_twins <= 0 then
+        return
+    end
+    WR_ForEachFoe(wendy, wendy:GetPosition(), WR.DRINK_TWIN_LURE_RADIUS, only, function(foe)
+        if (only == nil or foe == only) and foe.components.combat.target == wendy then
+            foe.components.combat:SetTarget(buff.wr_twins[math.random(#buff.wr_twins)])
+        end
+    end)
+end
+
+local function TwinStrike(buff, wendy, twin, target, index, total, blow)
+    -- Spread around the target, the first one across from Wendy.
+    local x, _, z = target.Transform:GetWorldPosition()
+    local wx, _, wz = wendy.Transform:GetWorldPosition()
+    local angle = math.atan2(z - wz, x - wx)
+        + math.ceil((index - 1) / 2) * (index % 2 == 0 and 1 or -1) * G.TWOPI / (total + 1)
+    local reach = target:GetPhysicsRadius(0) + 1.3
+    twin:Dive(x + math.cos(angle) * reach, z + math.sin(angle) * reach, target)
+
+    local mult = index == 1 and WR.DRINK_TWIN_MULT or WR.DRINK_TWIN_EXTRA_MULT
+    local damage = math.max(WR.DRINK_TWIN_MIN, blow * mult)
+    twin:DoTaskInTime(WR.DRINK_TWIN_DELAY + (index - 1) * WR.DRINK_TWIN_STAGGER, function()
+        if IsUp(twin) and wendy:IsValid() and CanCurse(target) and wendy.components.combat:CanTarget(target) then
+            twin.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
+            -- Marks an echo of a blow, which doesn't set off the curse's own
+            -- extra damage. Otherwise every twin would.
+            wendy:AddTag("attacktriggereddebuff")
+            target.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = damage })
+            wendy:RemoveTag("attacktriggereddebuff")
+            Curse(target, wendy, WR.DRINK_TWIN_CURSE_TIME)
+            if buff:IsValid() then
+                Lure(buff, wendy, target) -- being hit turned it back to Wendy
+            end
+        end
+    end)
+end
 
 WR_OnWendyDrink("shadow", function(tunings)
     tunings.DURATION_PLAYER = WR.DRINK_TWIN_TIME
@@ -58,8 +136,28 @@ WR_OnWendyDrink("shadow", function(tunings)
     tunings.dripfx_player = "ghostlyelixir_player_shadow_dripfx"
     tunings.ONAPPLY_PLAYER = function(buff, wendy)
         EndWithWreath(buff, wendy)
+        buff.wr_twins = {}
+        AddTwin(buff, wendy)
+
+        local fighting, since = InCombat(wendy), GetTime()
+        buff:DoPeriodicTask(.5, function()
+            Lure(buff, wendy)
+            local now = GetTime()
+            if InCombat(wendy) ~= fighting then
+                fighting, since = not fighting, now
+            elseif now - since >= (fighting and WR.DRINK_TWIN_GAIN_TIME or WR.DRINK_TWIN_LOSS_TIME) then
+                since = now
+                local count = #buff.wr_twins
+                if count < (fighting and WR.DRINK_TWIN_MAX or 1) then
+                    AddTwin(buff, wendy)
+                elseif not fighting and count > 1 then
+                    G.table.remove(buff.wr_twins):Vanish()
+                end
+            end
+        end)
+
         buff:ListenForEvent("onhitother", function(_, data)
-            -- from_doattack: her own swings, not the twin's or a spirit's.
+            -- from_doattack: her own swings, not a twin's or a spirit's.
             local target = data ~= nil and data.from_doattack and data.target or nil
             local now = GetTime()
             if target == nil or not target:IsValid() or target.components.combat == nil
@@ -68,30 +166,16 @@ WR_OnWendyDrink("shadow", function(tunings)
                 return
             end
             buff.wr_last_twin = now
-
-            -- Across the target from Wendy.
-            local x, _, z = target.Transform:GetWorldPosition()
-            local wx, _, wz = wendy.Transform:GetWorldPosition()
-            local dist = math.sqrt(G.distsq(x, z, wx, wz))
-            local reach = target:GetPhysicsRadius(0) + 1.3
-            local dx, dz = 1, 0
-            if dist > .1 then
-                dx, dz = (x - wx) / dist, (z - wz) / dist
+            for i, twin in ipairs(buff.wr_twins) do
+                TwinStrike(buff, wendy, twin, target, i, #buff.wr_twins, data.damage or 0)
             end
-            local twin = SpawnPrefab("wr_twin")
-            twin.Transform:SetPosition(x + dx * reach, 0, z + dz * reach)
-            twin:ForceFacePoint(x, 0, z)
-            twin:CopyWeapon(wendy)
-
-            local damage = math.max(WR.DRINK_TWIN_MIN, (data.damage or 0) * WR.DRINK_TWIN_MULT)
-            twin:DoTaskInTime(WR.DRINK_TWIN_DELAY, function()
-                if wendy:IsValid() and CanCurse(target) and wendy.components.combat:CanTarget(target) then
-                    twin.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
-                    target.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = damage })
-                    Curse(target, wendy, WR.DRINK_TWIN_CURSE_TIME)
-                end
-            end)
         end, wendy)
+    end
+    tunings.ONDETACH_PLAYER = function(buff)
+        for _, twin in ipairs(buff.wr_twins or {}) do
+            twin:Vanish()
+        end
+        buff.wr_twins = {}
     end
 end)
 
@@ -158,41 +242,22 @@ AddPrefabPostInit("abigail_vex_shadow_debuff", function(inst)
 end)
 
 --------------------------------------------------------------------------
--- Light on Wendy: a private moon that both sisters fill with their blows.
--- Full, it falls on the last one hit and leaves a circle of moonlight.
+-- Light on Wendy: a private moon that fills by itself. Once full it waits for
+-- a fight, falls all around her and starts over.
 
-local function Moonlight(wendy, pos, target)
+local FULL_MOON = 4 -- the last phase of the wr_moon prefab
+
+local function DropMoon(wendy)
+    local pos = wendy:GetPosition()
     local moonfall = SpawnPrefab("wr_moonfall")
     moonfall.Transform:SetPosition(pos.x, 0, pos.z)
     moonfall:Fall(WR.DRINK_MOON_RADIUS, function()
-        if not wendy:IsValid() then
-            moonfall:Finish()
-            return
-        end
-        WR_ForEachFoe(wendy, pos, WR.DRINK_MOON_RADIUS, target, function(foe)
-            foe.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = WR.DRINK_MOON_DAMAGE })
-        end)
-
-        local ticks = 0
-        moonfall:DoPeriodicTask(1, function()
-            ticks = ticks + 1
-            if ticks > WR.DRINK_MOONLIGHT_TIME or not wendy:IsValid() then
-                if not moonfall.wr_done then
-                    moonfall.wr_done = true
-                    moonfall:Finish()
-                end
-                return
-            end
-            for sister, heal in pairs({ [wendy] = WR.DRINK_MOONLIGHT_HEAL_WENDY, [WR_GetAbigail(wendy) or 0] = WR.DRINK_MOONLIGHT_HEAL_ABIGAIL }) do
-                if sister ~= 0 and not sister.components.health:IsDead()
-                    and sister:GetDistanceSqToPoint(pos) <= WR.DRINK_MOON_RADIUS ^ 2 then
-                    sister.components.health:DoDelta(heal, true, "wr_moonfall")
-                end
-            end
-            WR_ForEachFoe(wendy, pos, WR.DRINK_MOON_RADIUS, nil, function(foe)
-                foe.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = WR.DRINK_MOONLIGHT_DAMAGE })
+        if wendy:IsValid() then
+            WR_ForEachFoe(wendy, pos, WR.DRINK_MOON_RADIUS, wendy.components.wr_bond.lastmark, function(foe)
+                foe.components.combat:GetAttacked(wendy, 0, nil, nil, { planar = WR.DRINK_MOON_DAMAGE })
             end)
-        end)
+        end
+        moonfall:DoTaskInTime(WR.DRINK_MOON_LINGER, moonfall.Finish)
     end)
 end
 
@@ -205,27 +270,25 @@ WR_OnWendyDrink("lunar", function(tunings)
         local moon = SpawnPrefab("wr_moon")
         moon.entity:SetParent(wendy.entity)
         buff.wr_moon = moon
-        local charge = 0
 
-        -- Also called for Abigail, below.
-        wendy.wr_FillMoon = function(target)
-            charge = charge + 1
-            if charge >= WR.DRINK_MOON_HITS then
-                charge = 0
-                Moonlight(wendy, target:GetPosition(), target)
+        -- Full a bit early, so that falling fits in DRINK_MOON_TIME_TO_FALL too.
+        local filltime = WR.DRINK_MOON_TIME_TO_FALL - .8
+        local since = GetTime()
+        buff:DoPeriodicTask(.25, function()
+            local phase = math.min(FULL_MOON, math.floor(FULL_MOON * (GetTime() - since) / filltime))
+            moon:SetPhase(phase)
+            if phase == FULL_MOON and InCombat(wendy) then
+                local foes = 0
+                WR_ForEachFoe(wendy, wendy:GetPosition(), WR.DRINK_MOON_RADIUS, wendy.components.wr_bond.lastmark, function() foes = foes + 1 end)
+                if foes > 0 then -- not wasted when the fight is already over
+                    since = GetTime()
+                    moon:SetPhase(0)
+                    DropMoon(wendy)
+                end
             end
-            moon:SetPhase(math.floor(charge * 5 / WR.DRINK_MOON_HITS))
-        end
-        buff:ListenForEvent("onhitother", function(_, data)
-            if data ~= nil and data.from_doattack and data.target ~= nil and data.target:IsValid()
-                and data.target.components.health ~= nil
-                and not data.target:HasTag("wall") and not data.target:HasTag("structure") then
-                wendy.wr_FillMoon(data.target)
-            end
-        end, wendy)
+        end)
     end
-    tunings.ONDETACH_PLAYER = function(buff, wendy)
-        wendy.wr_FillMoon = nil
+    tunings.ONDETACH_PLAYER = function(buff)
         if buff.wr_moon ~= nil and buff.wr_moon:IsValid() then
             buff.wr_moon:Remove()
         end
@@ -233,8 +296,7 @@ WR_OnWendyDrink("lunar", function(tunings)
 end)
 
 --------------------------------------------------------------------------
--- Abigail's blows: they fill Wendy's moon and, under her own elixir of light,
--- every few of them burst.
+-- Light on Abigail: every few of her blows burst.
 
 AddPrefabPostInit("abigail", function(inst)
     if not G.TheWorld.ismastersim then
@@ -254,10 +316,6 @@ AddPrefabPostInit("abigail", function(inst)
         if wendy == nil then
             return
         end
-        if wendy.wr_FillMoon ~= nil then
-            wendy.wr_FillMoon(target)
-        end
-
         local elixir = inst:GetDebuff("super_elixir_buff")
         if elixir == nil or elixir.prefab ~= "ghostlyelixir_lunar_buff" then
             blows = 0

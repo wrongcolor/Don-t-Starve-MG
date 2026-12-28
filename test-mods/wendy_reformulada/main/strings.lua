@@ -38,7 +38,7 @@ local DRINKS = {
         GHOSTLYELIXIR_SLOWREGEN = "If I drink it, every strike closes one of my wounds.",
         GHOSTLYELIXIR_FASTREGEN = "If I drink it, it heals me. And death will have to come back later.",
         GHOSTLYELIXIR_REVIVE = "If I drink it, I'll feel closer to Abigail.",
-        GHOSTLYELIXIR_SHADOW = "If I drink it, my shadow will strike with me. Like a twin.",
+        GHOSTLYELIXIR_SHADOW = "If I drink it, Abigail's shadows will fight by my side.",
         GHOSTLYELIXIR_LUNAR = "If I drink it, I'll have a moon of my own. Until it falls.",
     },
     pt = {
@@ -49,7 +49,7 @@ local DRINKS = {
         GHOSTLYELIXIR_SLOWREGEN = "Se eu beber, cada golpe meu fecha uma ferida.",
         GHOSTLYELIXIR_FASTREGEN = "Se eu beber, ele me cura. E a morte vai ter que voltar depois.",
         GHOSTLYELIXIR_REVIVE = "Se eu beber, me sinto mais perto da Abigail.",
-        GHOSTLYELIXIR_SHADOW = "Se eu beber, minha sombra bate comigo. Como uma gêmea.",
+        GHOSTLYELIXIR_SHADOW = "Se eu beber, as sombras da Abigail lutam ao meu lado.",
         GHOSTLYELIXIR_LUNAR = "Se eu beber, terei uma lua só minha. Até ela cair.",
     },
 }
@@ -57,6 +57,8 @@ local DRINKS = {
 for name, text in pairs(DRINKS[locale] or DRINKS.en) do
     STRINGS.CHARACTERS.WENDY.DESCRIBE[name] = text
 end
+
+STRINGS.NAMES.WR_TWIN = locale == "pt" and "Sombra da Abigail" or "Abigail's Shadow"
 
 local PASSAGE = {
     en = {

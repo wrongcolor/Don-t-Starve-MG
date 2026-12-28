@@ -37,7 +37,7 @@ local function run()
 
     local b = draw("wr_burst"); b.Transform:SetPosition(x, 0, z); b.radius:set(4); Sleep(.2); ring = b.ring; Sleep(1.1); check("burst removed", not b:IsValid() and not ring:IsValid(), "")
     draw("wr_spirit"):Remove()
-    local t = draw("wr_twin"); Sleep(1.2); check("twin fades away", not t:IsValid(), "")
+    local t = draw("wr_twin"); t:Vanish(); Sleep(1); check("twin fades away", not t:IsValid(), "")
     print("WRTEST DONE")
 end
 AddSimPostInit(function() G.TheWorld:DoTaskInTime(2, function() G.StartThread(run) end) end)

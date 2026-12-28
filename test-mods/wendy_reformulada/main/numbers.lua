@@ -49,10 +49,18 @@ WR = {
     DRINK_WARD_INVINCIBLE_TIME = 1,
     DRINK_EXPERIENCE_BOND = 50,
 
+    SUPER_COMBAT_TIME = 6,              -- since the last blow, for both super elixirs
+
     -- Super elixirs: darkness, on Wendy and then on Abigail
     DRINK_TWIN_TIME = 480,
     DRINK_TWIN_MULT = 0.5,              -- of Wendy's blow, as planar damage
-    DRINK_TWIN_MIN = 10,
+    DRINK_TWIN_EXTRA_MULT = 0.25,       -- the same, for each one after the first
+    DRINK_TWIN_MIN = 5,
+    DRINK_TWIN_MAX = 5,
+    DRINK_TWIN_GAIN_TIME = 10,          -- seconds in combat for one more
+    DRINK_TWIN_LOSS_TIME = 15,          -- seconds out of it for one less
+    DRINK_TWIN_STAGGER = 0.08,
+    DRINK_TWIN_LURE_RADIUS = 12,
     DRINK_TWIN_DELAY = 0.4,
     DRINK_TWIN_INTERVAL = 0.3,
     DRINK_TWIN_CURSE_TIME = 4,
@@ -63,13 +71,10 @@ WR = {
 
     -- Super elixirs: light, on Wendy and then on Abigail
     DRINK_MOON_TIME = 240,
-    DRINK_MOON_HITS = 15,               -- from either sister
-    DRINK_MOON_RADIUS = 4,
-    DRINK_MOON_DAMAGE = 80,             -- planar, when it falls
-    DRINK_MOONLIGHT_TIME = 8,
-    DRINK_MOONLIGHT_DAMAGE = 10,        -- planar, per second
-    DRINK_MOONLIGHT_HEAL_WENDY = 3,
-    DRINK_MOONLIGHT_HEAL_ABIGAIL = 15,
+    DRINK_MOON_TIME_TO_FALL = 15,       -- at most, between two falls in a fight
+    DRINK_MOON_RADIUS = 12,             -- around Wendy
+    DRINK_MOON_DAMAGE = 100,            -- planar
+    DRINK_MOON_LINGER = 1,              -- the light on the ground, only for show
     BURST_BLOWS = 5,
     BURST_BLOWS_GESTALT = 3,            -- she attacks less often in that form
     BURST_RADIUS = 4,
