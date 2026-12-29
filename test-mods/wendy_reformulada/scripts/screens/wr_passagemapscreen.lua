@@ -19,6 +19,18 @@ end
 
 -- data: { reason, nextreason, cooldown, rate, dests = { { id, name, cost, ok, x, z } } }
 local PassageMapScreen = Class(MapScreen, function(self, owner, data, ontravel, onsleep, onlist)
+    -- Closing any map stops the minimap from being drawn. The "Minimap HUD" mod
+    -- only starts it again around the regular map key, so do here what it does
+    -- there: hide its widget now (which also puts its zoom away), show it later.
+    local minimap = TheWorld.minimap.MiniMap
+    self.wasdrawn = minimap:IsVisible()
+    local controls = owner.HUD ~= nil and owner.HUD.controls or nil
+    local widget = controls ~= nil and controls.minimap_small or nil
+    if widget ~= nil and widget.shown then
+        self.minimaphud = widget
+        widget:Hide()
+    end
+
     MapScreen._ctor(self, owner)
 
     local S = STRINGS.WR_PASSAGE
@@ -157,6 +169,15 @@ end
 function PassageMapScreen:OnDestroy()
     self:SetZoom(self.oldzoom)
     PassageMapScreen._base.OnDestroy(self)
+
+    local minimap = TheWorld.minimap.MiniMap
+    if self.minimaphud ~= nil then
+        if self.minimaphud.inst:IsValid() then
+            self.minimaphud:Show()
+        end
+    elseif self.wasdrawn and not minimap:IsVisible() then -- some other minimap
+        minimap:ToggleVisibility()
+    end
 end
 
 -- No blinking, couriers or other map actions here.

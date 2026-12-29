@@ -1,5 +1,5 @@
 -- What the elixirs do when Wendy drinks them herself, wearing the Wraith's
--- Wreath as in vanilla. Each one keeps the job it has on Abigail. Other
+-- Wreath as in vanilla; taking it off later ends nothing (see slots.lua). Each one keeps the job it has on Abigail. Other
 -- characters who borrow the wreath keep the vanilla effects.
 local G = GLOBAL
 local TUNING = G.TUNING
@@ -27,12 +27,6 @@ local function OnWendyDrink(name, fn)
                 end
                 fn(tunings, buff, target)
                 buff.potion_tunings = tunings
-                -- Vanilla only ends one of them when the wreath comes off.
-                buff:ListenForEvent("unequip", function(_, data)
-                    if data ~= nil and data.eslot == G.EQUIPSLOTS.HEAD then
-                        debuff:Stop()
-                    end
-                end, target)
             end
             return _onattachedfn(buff, target, ...)
         end

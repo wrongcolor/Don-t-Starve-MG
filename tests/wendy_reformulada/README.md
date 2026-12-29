@@ -26,6 +26,7 @@ Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, 
 | `passage` | Lápides, custo, convites, lua cheia e urna |
 | `passage_scene` | Abigail na flor, viagem interrompida e preço mostrado |
 | `map_effects` | Mapa de destinos, efeitos e a cena da viagem |
+| `minimap` | O mapa de viagem devolve o minimapa do mod "Minimap HUD" (tela e minimapa simulados) |
 | `restart` | A rede de lápides sobrevive a reabrir o mundo |
 
 ## Opções

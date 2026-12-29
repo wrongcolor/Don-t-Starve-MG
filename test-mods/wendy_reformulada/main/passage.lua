@@ -114,13 +114,28 @@ local function GetBodyBlock(player)
         or nil
 end
 
+-- Where the flower for the trip comes from: her pockets and backpack first,
+-- then any Picnic Casket (elixir_container) in them, open or not.
+local function FindFlowers(player)
+    local inventory = player.components.inventory
+    if inventory:Has("ghostflower", 1) then
+        return inventory
+    end
+    for _, basket in ipairs(inventory:FindItems(function(item) return item.prefab == "elixir_container" end)) do
+        local container = basket.components.container
+        if container ~= nil and container:Has("ghostflower", 1) then
+            return container
+        end
+    end
+end
+
 local function GetTravelBlock(doer, ignore_cooldown)
     local traveler = doer.components.wr_traveler
     return traveler == nil and "NOTYOURS"
         or GetBodyBlock(doer)
         or traveler:WasHurtWithin(WR.PASSAGE_COMBAT_LOCK) and "COMBAT"
         or not ignore_cooldown and traveler:GetCooldown() > 0 and "COOLDOWN"
-        or not doer.components.inventory:Has("ghostflower", 1) and "NOFLOWER"
+        or FindFlowers(doer) == nil and "NOFLOWER"
         or nil
 end
 
@@ -266,7 +281,7 @@ local function StartTrip(doer, origin, dest, guests, cost)
         fullmoon = cost == 0, -- the only free trips
     }
 
-    doer.components.inventory:ConsumeByName("ghostflower", 1)
+    FindFlowers(doer):ConsumeByName("ghostflower", 1)
     local travelers = { doer }
     for _, guest in ipairs(guests) do
         if guest:IsValid() and guest:IsNear(origin, WR.PASSAGE_INVITE_RANGE)

@@ -151,6 +151,18 @@ local function run()
     local moved = G.TheSim:FindEntities(ox - 6, 0, oz, 0.5, { "grave" })[1]
     check("moved: asleep, same name", moved and moved.components.wr_passage.owner == nil and not moved.components.wr_passage.awake and moved.components.wr_passage:GetName() == "Casa", moved)
     check("moved can wake", moved and wake(moved), "")
+    -- flowers in the basket
+    inv:ConsumeByName("ghostflower", 999); local basket = Spawn("elixir_container"); inv:GiveItem(basket)
+    local function inside() local _, k = basket.components.container:Has("ghostflower", 1); return k end
+    local function reason() sent = {}; G.BufferedAction(w, moved, ACT.WR_TRAVEL):Do(); return G.json.decode(sent[1].args[1]).reason end
+    local function togo() w.components.health:SetInvincible(false); goto_(moved); reset(); local r = reason(); rpc("choose", w, moved.components.wr_passage.id, ib); Sleep(5.5); return r end
+    goto_(moved); reset(); check("empty basket: no flower", flowers() == 0 and reason() == "NOFLOWER", reason())
+    local fb = Spawn("ghostflower"); fb.components.stackable:SetStackSize(3); basket.components.container:GiveItem(fb)
+    local r = togo(); check("a flower from the basket", r == nil and w:IsNear(b, 6) and inside() == 2 and flowers() == 0, tostring(r) .. " " .. inside())
+    inv.ignorespoverflow = true; give(1); inv.ignorespoverflow = nil; r = togo(); check("the loose one goes first", w:IsNear(b, 6) and inside() == 2 and flowers() == 0, inside() .. " " .. flowers())
+    local pack = Spawn("backpack"); inv:Equip(pack); pack.components.container:GiveItem(inv:RemoveItem(basket)); r = togo()
+    check("the basket in the backpack too", basket.components.inventoryitem.owner == pack and w:IsNear(b, 6) and inside() == 1, tostring(basket.components.inventoryitem.owner) .. " " .. inside())
+    r = togo(); check("down to the last one", w:IsNear(b, 6) and inside() == 0, inside()); inv:Unequip(G.EQUIPSLOTS.BODY); pack:Remove(); give(5)
     -- a natural one, moved with the urn
     nat = Spawn("gravestone"); nat.Transform:SetPosition(ox + 9, 0, oz); urn = Spawn("graveurn"); G.BufferedAction(w, nat, ACT.GRAVEDIG, urn):Do(); Sleep(0.1)
     urn.components.deployable.ondeploy(urn, G.Vector3(ox - 6, 0, oz + 6), w); Sleep(0.1); nat = G.TheSim:FindEntities(ox - 6, 0, oz + 6, 0.5, { "grave" })[1]

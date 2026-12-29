@@ -66,11 +66,11 @@ local function run()
             else b:SetValues(bar:GetSymbol(), bar:GetSymbol2(), 1, 0, 100, 0, nil, nil); check("abigail's badge: three icons", b.buffsymbol ~= 0 and b.buffsymbol2 ~= 0 and b.wr_icon3.wr_symbol == bar.wr_symbol3:value() and drawn(b.wr_icon3, "revive"), "") end
         end
     end); check("badges are drawn", ok, err); UIAnim.GetAnimState = _Get
-    w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); both("wreath off ends all three", has(w, "")); both("and their icons", icons(w, 0, 0, 0)); check("nothing left behind", not w.wr_unyielding, "")
+    w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); both("wreath off: all three go on", has(w, "retaliation shadow lunar")); both("and their icons", icons(w, "retaliation", "shadow", "lunar")); check("they are found again", w:GetDebuff("elixir_buff") ~= nil and not w.wr_wreath_off, ""); check("nothing left behind", not w.wr_unyielding, "")
     w.components.inventory:Equip(hat); give(w, "attack"); give(w, "speed"); give(w, "fastregen"); h:Kill(); Sleep(.5); both("death too", has(w, ""))
     -- somebody else with the wreath keeps the vanilla rule
     local x = Spawn("wilson"); x.userid = "T2"; x.entity:SetCanSleep(false); x.Transform:SetPosition(ox + 6, 0, oz); Sleep(.5); local hat2 = Spawn("ghostflowerhat"); x.components.inventory:Equip(hat2)
-    for _, n in ipairs({ "attack", "speed" }) do local e = Spawn("ghostlyelixir_" .. n); e.components.ghostlyelixir:Apply(w, hat2) end; both("others: one, as in vanilla", has(x, "speed"))
+    for _, n in ipairs({ "attack", "speed" }) do local e = Spawn("ghostlyelixir_" .. n); e.components.ghostlyelixir:Apply(w, hat2) end; both("others: one, as in vanilla", has(x, "speed")); x.components.inventory:Unequip(G.EQUIPSLOTS.HEAD); both("and it ends with the wreath", has(x, ""))
     print("WRTEST DONE")
 end
 AddSimPostInit(function() G.TheWorld:DoTaskInTime(2, function() G.StartThread(run) end) end)

@@ -77,7 +77,7 @@ local function run()
     for i, s in ipairs({ s1, s2, boss }) do place(s, 9, i * 2 - 3) end; sp.count:set(0)
     -- wreath off
     w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); h0 = h.currenthealth; hit(10)
-    check("wreath off ends it", not w:HasDebuff("elixir_buff") and not sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); w.components.inventory:Equip(hat); place(s1, 2, 0); place(s2, 2, 2); place(boss, -4, 2)
+    check("wreath off: it goes on", w:HasDebuff("elixir_buff") and sp:IsValid() and near(h0 - h.currenthealth, 10, .1), h0 - h.currenthealth); bf.components.timer:SetTimeLeft("decay", .05); Sleep(.3); check("until its time is up", not w:HasDebuff("elixir_buff") and not sp:IsValid(), ""); w.components.inventory:Equip(hat); place(s1, 2, 0); place(s2, 2, 2); place(boss, -4, 2)
     -- experience
     local wm = w.components.workmultiplier; drink(w, "speed"); local tree = Spawn("evergreen_tall"); tree.Transform:SetPosition(ox + 2, 0, oz + 2); local left0 = tree.components.workable.workleft; local axe = Spawn("axe"); w.components.inventory:Equip(axe)
     G.BufferedAction(w, tree, G.ACTIONS.CHOP, axe):Do(); check("vigor: two blows in one on a tree", left0 - tree.components.workable.workleft == 2, left0 - tree.components.workable.workleft); check("and on rocks", wm:GetMultiplier(G.ACTIONS.MINE) == 2 and wm:GetMultiplier(G.ACTIONS.HAMMER) == 2, wm:GetMultiplier(G.ACTIONS.MINE))

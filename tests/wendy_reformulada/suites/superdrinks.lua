@@ -80,7 +80,7 @@ local function run()
     for i = 1, 140 do if th.currenthealth < th.maxhealth then break end Sleep(.25) end; check("a real spider falls for it", th.currenthealth < th.maxhealth and h.currenthealth == h0, th.currenthealth); wild:Remove()
     -- rest
     calm(); deal(100); calm(); G.TheSim:SetTimeScale(3); Sleep(18.5); check("still there 18 s after", twins() == 1, twins()); Sleep(3); check("gone 20 s after the fight", twins() == 0 and count("wr_twin") == 0 and bf.wr_dealt == 0, twins()); G.TheSim:SetTimeScale(1); check("the elixir goes on", w:GetDebuff("super_elixir_buff") == bf, "")
-    deal(400); check("and calls again", twins() == 1, twins()); w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); Sleep(1); check("wreath off ends it", not w:HasDebuff("super_elixir_buff") and count("wr_twin") == 0, count("wr_twin")); h0 = h.currenthealth; c:GetAttacked(s2, 10); check("and she can be hurt again", h.currenthealth < h0, ""); w.components.inventory:Equip(hat)
+    deal(400); check("and calls again", twins() == 1, twins()); w.components.inventory:GiveItem(w.components.inventory:Unequip(G.EQUIPSLOTS.HEAD)); Sleep(1); check("wreath off: it goes on", w:GetDebuff("super_elixir_buff") == bf and twins() == 1, count("wr_twin")); bf.components.timer:SetTimeLeft("decay", .05); Sleep(1); check("until its time is up", not w:HasDebuff("super_elixir_buff") and count("wr_twin") == 0, count("wr_twin")); h0 = h.currenthealth; c:GetAttacked(s2, 10); check("and she can be hurt again", h.currenthealth < h0, ""); w.components.inventory:Equip(hat)
     heal(); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w)
     w:RemoveDebuff("super_elixir_buff")
     -- darkness on Abigail: the spread

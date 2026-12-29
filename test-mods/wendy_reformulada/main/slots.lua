@@ -183,6 +183,8 @@ local function UseSlots(inst)
         local slots = SLOTS[name]
         if slots == nil then
             return _GetDebuff(self, name, ...)
+        elseif inst.wr_wreath_off then
+            return nil
         end
         for _, prefab in ipairs(inst.wr_wanted_elixirs or WANTED) do
             local buff = Find(inst, slots, prefab)
@@ -205,6 +207,21 @@ local function UseSlots(inst)
         end
     end
 end
+
+-- Vanilla ends the elixir when the wreath comes off. What Wendy drank lasts
+-- its whole time: while the wreath is being taken off, it finds no elixir.
+AddPrefabPostInit("ghostflowerhat", function(inst)
+    local equippable = inst.components.equippable
+    if equippable == nil then
+        return
+    end
+    local _onunequipfn = equippable.onunequipfn
+    equippable:SetOnUnequip(function(inst, owner, ...)
+        owner.wr_wreath_off = owner.components.wr_bond ~= nil or nil
+        _onunequipfn(inst, owner, ...)
+        owner.wr_wreath_off = nil
+    end)
+end)
 
 AddPrefabPostInit("wendy", function(inst)
     for i = 2, 3 do

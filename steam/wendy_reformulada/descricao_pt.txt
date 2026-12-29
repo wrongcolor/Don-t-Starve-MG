@@ -1,0 +1,56 @@
+[h1]Wendy Reformulada[/h1]
+A Wendy para de só assistir. Ela e a Abigail lutam juntas, viram uma só e viajam pelos túmulos.
+
+[h2]Fusão das irmãs[/h2]
+Batam no mesmo alvo para encher a nova barra de Vínculo. Cheia, aperte [b]R[/b]: a Abigail entra na Wendy por 15 s.
+[list]
+[*] Cada golpe soma o dano da Abigail e acerta em área
+[*] 30% mais velocidade, atravessando criaturas
+[*] No fim, a Abigail explode: 150 de dano em volta, e os inimigos fogem (menos bosses)
+[*] Aperte R de novo para explodir antes
+[/list]
+
+[h2]Abigail melhorada[/h2]
+[list]
+[*] Invocação em 1 s
+[*] Ao morrer, perde só um nível
+[*] 20 de dano de dia (era 15)
+[*] O escudo sobe antes do golpe, e não depois
+[/list]
+
+[h2]9 elixires, 18 efeitos[/h2]
+Todos mudam na Abigail e na Wendy, que bebe usando a Wraith's Wreath. Até 3 juntos em cada irmã.
+[list]
+[*] [b]Nightshade Nostrum[/b] - Abigail: 50 de dano a qualquer hora. Wendy: visão noturna e +25% de dano
+[*] [b]Distilled Vengeance[/b] - Abigail: o escudo guarda os golpes e explode. Wendy: três espíritos caçam quem chega perto
+[*] [b]Unyielding Draught[/b] - Abigail: escudo longo que atrai inimigos. Wendy: a dor vem depois, e matar perdoa a dívida
+[*] [b]Vigor Mortis[/b] - Abigail: veloz, com rastro que atrasa inimigos. Wendy: mais rápida, carrega peso fácil e trabalha em dobro
+[*] [b]Revenant Restorative[/b] - os golpes arrancam almas que curam as duas
+[*] [b]Spectral Cure-All[/b] - três flores curam as duas e enganam a morte
+[*] [b]Ghastly Experience[/b] - Abigail: cresce lutando até soltar um grito. Wendy: +50 de Vínculo
+[*] [b]Cursed Vexation[/b] - Abigail: a maldição passa de quem morre aos outros. Wendy: até 3 sombras da Abigail lutam por ela, e nada a fere enquanto uma viver
+[*] [b]Luminous Wrath[/b] - Abigail: explosões de luar. Wendy: uma lua só dela cai nos inimigos, com 100 de dano em área
+[/list]
+
+[h2]Passagem dos Mortos[/h2]
+[list]
+[*] Desperte até 6 lápides com Mourning Glory e viaje entre elas pelo mapa
+[*] Custa 1 Mourning Glory e de 4 a 10 de sanidade, conforme a distância. Metade à noite e sem sanidade na lua cheia
+[*] Convide amigos que estejam perto
+[*] A Abigail morre em uma lápide e renasce na outra, numa cena própria
+[/list]
+
+[h2]Fantasmas e lápides[/h2]
+[list]
+[*] Dê uma pétala ao fantasma de uma lápide desperta e decorada: ele segue a Wendy e luta com a vida e o dano da Abigail. Até 3
+[*] Lápides decoradas dão 1 Mourning Glory a cada 5 min
+[*] Mourning Glory empilha sem limite
+[/list]
+
+[h2]Habilidades[/h2]
+Todos os pontos liberados, com luz e sombra juntas. Se preferir, use as regras do jogo ou some 5 ou 10 pontos.
+
+[h2]Do seu jeito[/h2]
+Mude tecla, danos, tempos, limites e custos na configuração do mod. Em português e inglês. Todos os jogadores precisam do mod.
+
+Achou um problema? Conte nos comentários o que houve e quais mods estavam ativos.
