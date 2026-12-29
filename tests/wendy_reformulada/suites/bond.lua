@@ -19,10 +19,13 @@ local function run()
     local w, a, b = wendy("TEST", ox, oz)
     local said; w.components.talker.Say = function(_, s) said = s end
     local R = G.STRINGS.WR_BOND.REASONS
-    local rpc = G.GetModRPCHandler("wendy_reformulada", "strike")
-    local function strike(n, t) w.wr_last_strike = nil; said = nil; rpc(w, n, t) end
-    local function dummy(dx, dz)
-        local s = Spawn("spider"); s:SetBrain(nil); s.entity:SetCanSleep(false); if s.components.sleeper then s:RemoveComponent("sleeper") end
+    local rpc = G.GetModRPCHandler("wendy_reformulada", "fusion")
+    local function press() w.wr_last_fusion = nil; said = nil; rpc(w) end
+    local function count(p) local n = 0; for _, v in pairs(G.Ents) do if v.prefab == p then n = n + 1 end end return n end
+    local function swing(t) w.components.combat.laststartattacktime = nil; w.components.combat:DoAttack(t) end
+    local function lost(s) return s.components.health.maxhealth - s.components.health.currenthealth end
+    local function dummy(dx, dz, prefab)
+        local s = Spawn(prefab or "spider"); s:SetBrain(nil); s.entity:SetCanSleep(false); if s.components.sleeper then s:RemoveComponent("sleeper") end
         s.components.health:SetMaxHealth(50000); s.components.combat:SetRetargetFunction(nil); s.components.combat:SetKeepTargetFunction(function() return false end)
         s.Transform:SetPosition(ox + dx, 0, oz + (dz or 0)); return s
     end
@@ -43,72 +46,67 @@ local function run()
     check("real aura ~4/s", b:Get() >= 16 and b:Get() <= 24, b:Get()); a.components.aura:Enable(false)
     Spawn("ghostlyelixir_attack").components.ghostlyelixir:Apply(w, a); b.lastgain = nil; b:Set(0); whit(s1); ahit(s1); check("nostrum +6", b:Get() == 6, b:Get())
     a:RemoveDebuff("elixir_buff"); b:Set(50.5); check("synced as whole number", w._wr_bond:value() == 50, w._wr_bond:value()); b:Set(120); check("cap 100", b:Get() == 100, b:Get())
-    b:TouchCombat(); t0 = Now(); Sleep(9.5); check("holds 10 s", b:Get() == 100, b:Get()); Sleep(3.5); check("then -2/s", b:Get() <= 96 and b:Get() >= 93, b:Get())
-    -- costs
-    b:Set(9); strike("twin", s1); check("twin 9: refused", b:Get() == 9 and said == R.NOBOND, said)
-    strike("nope"); rpc(w, nil); rpc(w, 5, 5); check("bad rpc ignored", b:Get() == 9, "")
-    -- twin
-    b:Set(50); w.components.combat:SetTarget(nil); b.lastmark = nil; a.components.combat:SetTarget(nil)
-    strike("twin", nil); check("no target", b:Get() == 50 and said == R.NOTARGET, said)
-    strike("twin", a); check("not on abigail", b:Get() == 50, said)
-    local pig = Spawn("wall_stone"); pig.Transform:SetPosition(ox - 3, 0, oz); strike("twin", pig); check("not on walls", b:Get() == 50, said); pig:Remove()
-    a.Transform:SetPosition(ox - 4, 0, oz); local far = dummy(4)
-    local hp = far.components.health.currenthealth
-    strike("twin", far); check("twin paid, dashing", b:Get() == 40 and a.sg.currentstate.name == "abigail_attack_start", a.sg.currentstate.name)
-    local base = 34 -- dmg check: same call with and without the bonus
-    local sp = Spawn("spear"); w.components.inventory:Equip(sp)
-    local d2 = w.components.combat:CalcDamage(s1); local hs = s1.components.health.currenthealth
-    s1.components.combat:GetAttacked(w, d2, sp); local d1 = w.components.combat:CalcDamage(s1)
-    check("2x once", near(d2, 2 * d1) and near(hs - s1.components.health.currenthealth, d2), d2 .. " " .. d1)
-    t0 = Now(); while Now() - t0 < 3 and a.sg:HasStateTag("swoop") do Sleep(0) end
-    check("dash reaches and hits", far.components.health.currenthealth < hp and a:GetDistanceSqToInst(far) < 16, math.sqrt(a:GetDistanceSqToInst(far))); check("aura back on", a.components.aura.active, a.sg.currentstate.name)
-    a.components.aura:Enable(false); a.sg:GoToState("idle")
-    b:Set(30); strike("twin", far); s1:RemoveDebuff("abigail_vex_debuff"); Sleep(2.7); local before = w.components.combat:CalcDamage(s1); Sleep(.4); s1:RemoveDebuff("abigail_vex_debuff"); check("bonus expires in 3 s", before >= 2 * d1 and near(w.components.combat:CalcDamage(s1), d1), before .. " " .. w.components.combat:CalcDamage(s1) .. " " .. d1)
-    a.components.aura:Enable(false); a.sg:GoToState("idle")
-    b:Set(60); w.wr_last_strike = nil; rpc(w, "twin", far); rpc(w, "twin", far); check("double press charges once", b:Get() == 50, b:Get()); Sleep(2.5); w.wr_twin_until = nil
-    a.components.aura:Enable(false); a.sg:GoToState("idle"); far:Remove()
-    -- swap
-    w.Physics:Teleport(ox, 0, oz); a.Physics:Teleport(ox + 3, 0, oz + 4); b:Set(20); strike("swap")
-    local _; wx, _, wz = w.Transform:GetWorldPosition(); local ax, _, az = a.Transform:GetWorldPosition()
-    check("swap: arms open, abigail shows up", w.sg.currentstate.name == "wr_strike" and w.AnimState:IsCurrentAnimation("wendy_recall_pst") and a.sg.currentstate.name == "wr_swap", w.sg.currentstate.name .. " " .. a.sg.currentstate.name)
-    check("swapped", near(wx, ox + 3, .1) and near(wz, oz + 4, .1) and near(ax, ox, .1) and near(az, oz, .1) and b:Get() == 0, wx - ox .. " " .. wz - oz)
-    h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 10); check("invulnerable", h.currenthealth == h0, h.currenthealth)
-    Sleep(.55); w.components.combat:GetAttacked(s1, 10); check("0.5 s only", h.currenthealth < h0, h.currenthealth); Sleep(.5); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end; h:SetPercent(1)
-    local vx, vz; for r = 20, 800, 10 do for d = 0, 350, 10 do local x, z = ox + r * math.cos(math.rad(d)), oz + r * math.sin(math.rad(d)); if not vx and not map:IsPassableAtPoint(x, 0, z) then vx, vz = x, z end end end
-    a.Physics:Teleport(vx, 0, vz); b:Set(40); wx = w.Transform:GetWorldPosition(); strike("swap"); check("over water/void: free, no move", b:Get() == 40 and said == R.NOGROUND and w.Transform:GetWorldPosition() == wx, said)
-    a.Physics:Teleport(ox + 1, 0, oz)
+    b:Set(90); b:TouchCombat(); Sleep(9.5); check("holds 10 s", b:Get() == 90, b:Get()); Sleep(3.5); check("then -2/s", b:Get() <= 86 and b:Get() >= 83, b:Get())
+    b:Set(100); b.lastcombat = nil; Sleep(1); check("full: it waits", b:Get() == 100, b:Get())
+    -- the key
+    b:Set(99); press(); check("99: refused", b:Get() == 99 and not b:IsFused() and said == R.NOBOND, said)
+    b:Set(100); w.sg:AddStateTag("jumping"); press(); w.sg:RemoveStateTag("jumping"); check("not in the middle of a jump", not b:IsFused() and said == R.BUSY, said)
+    local gb = w.components.ghostlybond
+    local spear = Spawn("spear"); w.components.inventory:Equip(spear); s1.components.combat:SetTarget(w); s2.components.combat:SetTarget(w)
+    a.Transform:SetPosition(ox - 6, 0, oz); w.Physics:Teleport(ox, 0, oz); local speed = w.components.locomotor:GetRunSpeed()
+    press(); t0 = Now()
+    check("fused: abigail inside wendy", b:IsFused() and a.inlimbo and a.entity:GetParent() == w and w._wr_fused:value() and said == R.FUSED, said)
+    check("the flower can't call her", not w:HasTag("ghostfriend_summoned") and not w:HasTag("ghostfriend_notsummoned"), "")
+    check("arms open, her shape behind, a soul crossing", w.sg.currentstate.name == "wr_strike" and w.AnimState:IsCurrentAnimation("wendy_recall_pst") and count("wr_fusion") == 1 and count("wr_spirit") == 1, w.sg.currentstate.name)
+    check("30% faster", near(w.components.locomotor:GetRunSpeed(), speed * 1.3), w.components.locomotor:GetRunSpeed())
+    h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 10); check("safe for a moment", h.currenthealth == h0, h.currenthealth); Sleep(.6); w.components.combat:GetAttacked(s1, 10); check("0.5 s only", h.currenthealth < h0, h.currenthealth); h:SetPercent(1)
+    -- blows
+    local neutral = dummy(2, -1, "beefalo"); for _, s in ipairs({ s1, s2, neutral }) do s.components.health:SetPercent(1); s:RemoveDebuff("abigail_vex_debuff") end
+    if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end
+    local mine, hers = w.components.combat:CalcDamage(s1, spear), a.components.combat:CalcDamage(s1); swing(s1)
+    check("wendy's blow plus abigail's", near(lost(s1), mine + hers, .1) and hers >= 20, lost(s1) .. " = " .. mine .. " + " .. hers); check("abigail's on those around", near(lost(s2), hers, .1), lost(s2)); check("neutral ones left out", lost(neutral) == 0, lost(neutral))
+    check("abigail's curse on both", s1:HasDebuff("abigail_vex_debuff") and s2:HasDebuff("abigail_vex_debuff"), ""); check("the bar doesn't grow", b:Get() < 100, b:Get())
+    check("enemies stay after wendy", s1.components.combat.target == w, s1.components.combat.target)
+    s2.components.health:SetPercent(1); w.components.combat.areahitrange = 3; Sleep(.3); swing(s1); w.components.combat.areahitrange = nil; local l = lost(s2); check("one echo for each swing", l < 2 * (mine + hers) * 1.5, l)
+    local s0 = lost(s1); s1.components.combat:GetAttacked(w, 5); check("elixir damage has no echo", lost(s1) - s0 <= 6, lost(s1) - s0)
+    -- through enemies
+    local function walk() w.Physics:Teleport(ox - 8, 0, oz); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end; w:ForceFacePoint(ox, 0, oz); w.Physics:SetMotorVel(8, 0, 0); Sleep(.75); w.Physics:Stop(); return w.Transform:GetWorldPosition() - ox end
+    local giant = Spawn("beefalo"); giant:SetBrain(nil); giant.entity:SetCanSleep(false); giant.Physics:SetMass(0); giant.Transform:SetPosition(ox - 5.5, 0, oz); Sleep(.1)
+    local through = walk(); check("walks through creatures", through > -4.5, through)
+    while b:IsFused() and Now() - t0 < 18 do Sleep(0) end; check("lasts 15 s", near(Now() - t0, 15, .4), Now() - t0)
+    Sleep(1); local stopped = walk(); check("bumps into them again", stopped < through - .5, stopped); giant:Remove(); neutral:Remove()
+    check("speed back", near(w.components.locomotor:GetRunSpeed(), speed), w.components.locomotor:GetRunSpeed()); check("shape gone, bar empty", count("wr_fusion") == 0 and b:Get() == 0, b:Get())
+    -- parting early
+    a:SetBrain(nil); w.Physics:Teleport(ox, 0, oz); Sleep(1); for _, s in ipairs({ s1, s2 }) do s.components.health:SetPercent(1); s:RemoveDebuff("abigail_vex_debuff"); s.components.combat:SetTarget(w) end
+    w.sg:GoToState("idle"); b:Set(100); press(); check("again", b:IsFused(), said); Sleep(1); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end
+    rpc(w); w.wr_last_fusion = Now(); rpc(w); check("double press does one thing", not b:IsFused() and b:Get() == 0, b:Get())
+    check("abigail is out, howling", not a.inlimbo and a.entity:GetParent() == nil and a:IsNear(w, 1) and gb.summoned and w:HasTag("ghostfriend_summoned") and a.sg.currentstate.name == "wr_howl", a.sg.currentstate.name)
+    check("the burst: 150 to each", near(lost(s1), 150, .1) and near(lost(s2), 150, .1) and count("wr_burst") == 1, lost(s1) .. " " .. lost(s2)); check("they panic", s1.components.hauntable.panic, "")
+    check("wendy throws the flower up", w.AnimState:IsCurrentAnimation("wendy_channel_pst"), w.sg.currentstate.name); check("her aura is back", a.components.aura.active, "")
+    a.components.aura:Enable(false); Sleep(1); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end
+    -- while she can't let go, it waits
+    b:Set(100); press(); Sleep(.5); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end; b:Set(1); w:Hide(); Sleep(1); check("out of sight: waits", b:IsFused() and b:Get() == 0, ""); w:Show(); Sleep(.6); check("then parts", not b:IsFused() and not a.inlimbo, "")
     end
     if PART == 2 then
-    -- mourning
-    b:Set(49); strike("mourning"); check("mourning 49: refused", b:Get() == 49 and said == R.NOBOND, said)
-    local ah = a.components.health; ah:SetPercent(1); a.components.aura:Enable(true)
-    local ticks = 0; local _tick = a.components.aura.OnTick; a.components.aura.OnTick = function(...) ticks = ticks + 1; return _tick(...) end
-    Sleep(4); local slow = ticks; ticks = 0; w.wr_last_strike = nil; b:Set(100); strike("mourning"); t0 = Now()
-    check("mourning paid", b:Get() == 50 and b:IsMourning(), said); strike("mourning"); check("no second one meanwhile", b:Get() == 50 and said == R.ALREADY, said); b:Set(0)
-    Sleep(4); check("attacks 2x faster", slow >= 3 and near(ticks, 2 * slow, 1), slow .. " -> " .. ticks); a.components.aura:Enable(false)
-    whit(s1); ahit(s1); check("bar doesn't fill", b:Get() == 0, b:Get())
-    h:SetPercent(1); ah:SetPercent(1); h0 = h.currenthealth; local a0 = ah.currenthealth; w.components.combat:GetAttacked(s1, 40)
-    check("damage halved and shared", near(h0 - h.currenthealth, 20) and near(a0 - ah.currenthealth, 20), h0 - h.currenthealth .. " " .. a0 - ah.currenthealth)
-    h0 = h.currenthealth; a0 = ah.currenthealth; h:DoDelta(-10, false, "builder", true); h:DoDelta(-3, true, "hunger"); check("other costs not shared", near(h0 - h.currenthealth, 13) and ah.currenthealth == a0, h0 - h.currenthealth)
-    local floor = .1 * ah.maxhealth; ah:SetCurrentHealth(floor + 5); h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 40); check("stops at 10% (max " .. ah.maxhealth .. ")", near(ah.currenthealth, floor) and near(h0 - h.currenthealth, 35), ah.currenthealth .. " " .. h0 - h.currenthealth)
-    while b:IsMourning() and Now() - t0 < 12 do Sleep(0) end
-    check("lasts 10 s", near(Now() - t0, 10, .35), Now() - t0); check("speed back", a.components.aura.tickperiod == 1 and a.components.combat.min_attack_period == a.wr_attack_period, "")
-    h:SetPercent(1); h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 20); check("no sharing after", near(h0 - h.currenthealth, 20), h0 - h.currenthealth)
-    -- the gestures
-    local function burst(p) local n = 0; for _, v in pairs(G.Ents) do if v.prefab == p then n = n + 1 end end return n end
-    w.sg:GoToState("idle"); a.sg:GoToState("idle"); b:Set(100); w.wr_last_strike = nil; strike("mourning"); check("mourning: flower thrown up, abigail swells", w.AnimState:IsCurrentAnimation("wendy_channel_pst") and w.sg:HasStateTag("busy") and burst("abigailsummonfx") >= 1 and a.AnimState:IsCurrentAnimation("abigail_scare"), w.sg.currentstate.name .. " " .. a.sg.currentstate.name)
-    h0 = h.currenthealth; w.components.combat:GetAttacked(s1, 10); Sleep(.1); check("a blow hurts but doesn't stop it", h.currenthealth < h0 and w.sg.currentstate.name == "wr_strike", w.sg.currentstate.name); Sleep(.45); check("free to act after half a second", w.sg.currentstate.name == "wr_strike" and not w.sg:HasStateTag("busy"), w.sg.currentstate.name); Sleep(1.4); check("both back to normal", w.sg:HasStateTag("idle") and not w.sg:HasStateTag("busy") and a.sg.currentstate.name ~= "wr_mourning", w.sg.currentstate.name .. " " .. a.sg.currentstate.name); b:StopMourning()
-    b:Set(30); w.wr_last_strike = nil; strike("twin", s1); check("twin: whispers to the flower", w.sg.currentstate.name == "wr_strike" and w.AnimState:IsCurrentAnimation("wendy_commune_pre"), w.sg.currentstate.name); Sleep(.4); w:PushEvent("locomote"); check("can be cut short", not w.sg:HasStateTag("busy"), ""); Sleep(1.8); w.wr_twin_until = nil
-    w.sg:GoToState("hit"); b:Set(10); w.wr_last_strike = nil; strike("twin", s1); check("flinching: the strike goes, she waits", b:Get() == 0 and w.sg.currentstate.name == "hit", w.sg.currentstate.name); Sleep(.75); check("then she does it", w.sg.currentstate.name == "wr_strike", w.sg.currentstate.name); Sleep(2); w.wr_twin_until = nil
-    local rock = Spawn("cavein_boulder"); w.components.inventory:Equip(rock); w.sg:GoToState("idle"); b:Set(30); w.wr_last_strike = nil; strike("twin", s1); check("hands full: no gesture", w.AnimState:IsCurrentAnimation("heavy_idle"), ""); Sleep(.4); check("only a pause", w.sg.currentstate.name ~= "wr_strike", w.sg.currentstate.name); w.components.inventory:DropItem(rock); rock:Remove(); Sleep(2); w.wr_twin_until = nil; a.components.aura:Enable(false); a.sg:GoToState("idle")
-    -- form change in the middle
-    b:Set(100); strike("mourning"); a:SetToGestalt(); check("lunar form: 3 -> 1.5", a.components.combat.min_attack_period == 1.5, a.components.combat.min_attack_period)
-    b:StopMourning(); check("lunar form back to 3", a.components.combat.min_attack_period == 3, ""); b:Set(10); strike("twin", s1); check("lunar twin", b:Get() == 0 and a.sg.currentstate.name == "gestalt_attack", a.sg.currentstate.name)
-    Sleep(4); a:SetToNormal(); a.components.aura:Enable(false); a.sg:GoToState("idle")
+    local ah, gb = a.components.health, w.components.ghostlybond
+    local function idle() if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end end
+    -- with her elixirs
+    Spawn("ghostlyelixir_lunar").components.ghostlyelixir:Apply(w, a); s1.components.combat:SetTarget(w); w.components.inventory:Equip(Spawn("spear"))
+    b:Set(100); press(); Sleep(.5); idle(); local bursts = 0; for _ = 1, 5 do swing(s1); if count("wr_burst") > 0 then bursts = 1 end; Sleep(.45) end; check("her elixir of light goes on", bursts == 1, bursts)
+    b:Set(30); Spawn("ghostlyelixir_revive"):Remove(); idle(); press(); Sleep(1); a.components.aura:Enable(false); a.sg:GoToState("idle")
+    -- lunar form
+    a:SetToGestalt(); b:Set(100); idle(); press(); Sleep(.6); idle(); press(); check("lunar form: comes back without the aura", not b:IsFused() and not a.components.aura.active and a:HasTag("gestalt"), ""); Sleep(1); a:SetToNormal(); a.components.aura:Enable(false); a.sg:GoToState("idle")
+    -- transparent when it starts
+    idle(); a:PushEvent("do_ghost_escape"); b:Set(100); press(); Sleep(.6); idle(); press(); check("escape order undone", not a:HasTag("notarget") and not a.inlimbo, ""); Sleep(1); a.components.aura:Enable(false); a.sg:GoToState("idle")
+    -- hands full
+    idle(); local rock = Spawn("cavein_boulder"); w.components.inventory:Equip(rock); w.sg:GoToState("idle"); b:Set(100); press(); check("hands full: no gesture", b:IsFused() and w.AnimState:IsCurrentAnimation("heavy_idle"), ""); Sleep(.4); w.components.inventory:DropItem(rock); rock:Remove(); idle()
+    -- saved while fused
+    b:Set(60); local rec = w:GetSaveRecord(); check("saved with her in the flower", rec.data.ghostlybond.ghostinlimbo == true and near(rec.data.wr_bond.value, 60, .6), rec.data.wr_bond.value)
+    b:Break(); check("broken off: no burst", not a.inlimbo and a.sg.currentstate.name == "idle" and b:Get() == 0, a.sg.currentstate.name); a.components.aura:Enable(false)
     -- two Wendys
     local w2, a2, b2 = wendy("TEST2", ox + 3, oz + 3); b:Set(20); b2:Set(0); whit(s1); a2.components.combat:DropTarget(); s1.components.combat:GetAttacked(a2, 1); check("separate bars", b2:Get() == 0 and b:Get() == 20, b2:Get()); w2:Remove()
     -- save
-    b:Set(37); local rec = w:GetSaveRecord(); check("saved", rec.data.wr_bond and near(rec.data.wr_bond.value, 37, .6), rec.data.wr_bond and rec.data.wr_bond.value)
+    b:Set(37); rec = w:GetSaveRecord(); check("saved", rec.data.wr_bond and near(rec.data.wr_bond.value, 37, .6), rec.data.wr_bond and rec.data.wr_bond.value)
     b:OnLoad({ value = 12 }); check("loaded", b:Get() == 12 and w._wr_bond:value() == 12, b:Get())
     -- hud, built with a stand-in for the status panel
     w.HUD = { inst = G.CreateEntity(), HasInputFocus = function() return false end }
@@ -118,7 +116,7 @@ local function run()
         local B = ui.wr_bondbadge; b:Set(42); b:TouchCombat(); Sleep(.2)
         check("badge = server = netvar = 42", B.num:GetString() == "42" and w._wr_bond:value() == 42 and b:Get() == 42, B.num:GetString())
         local pulses = 0; local _p = B.PulseGreen; B.PulseGreen = function(...) pulses = pulses + 1; return _p(...) end
-        b:Set(49); Sleep(.2); b:Set(50); Sleep(.2); check("pulse when a strike is ready", pulses == 1, pulses)
+        b:Set(50); Sleep(.2); b:Set(100); Sleep(.2); check("pulse when it is full", pulses == 1, pulses)
         ui:ShowStatusNumbers(); check("number shown", B.num.shown, ""); ui:HideStatusNumbers()
         ui:SetGhostMode(true); check("hidden as ghost", not B.shown, ""); ui:SetGhostMode(false); check("shown again", B.shown, ""); ui:Kill()
     end
@@ -132,11 +130,12 @@ local function run()
     local sc = trip(50); check("bond 50: abigail scares, bar kept", sc ~= nil and b:Get() == 50 and a:IsNear(g2, 6), sc)
     a.sg:GoToState("idle"); check("bond 49: no scare", trip(49) == nil and w:IsNear(g2, 6), b:Get())
     -- deaths
-    b:Set(100); a.components.aura:Enable(false); strike("mourning"); b:Set(80); ah:Kill(); Sleep(.2); check("abigail dies: 0, mourning over", b:Get() == 0 and not b:IsMourning() and w._wr_bond:value() == 0, b:Get())
-    Sleep(1); a.sg:GoToState("dissipated"); b:Set(100); strike("mourning"); check("without abigail: refused", b:Get() == 100 and said == R.NOABIGAIL, said)
-    w.components.ghostlybond:Summon(Spawn("abigail_flower")); a.sg:GoToState("idle"); strike("mourning"); check("works again", b:IsMourning(), said)
-    w.components.ghostlybond:Recall(); a.sg:GoToState("dissipated"); check("recall ends mourning", not b:IsMourning() and a.components.aura.tickperiod == 1, "")
-    b:Set(70); h:Kill(); Sleep(.2); check("wendy dies: 0", b:Get() == 0, b:Get()); strike("twin", s1); check("dead: nothing", said == nil, said)
+    idle(); a.components.aura:Enable(false); a.sg:GoToState("idle"); b:Set(80); ah:Kill(); Sleep(.2); check("abigail dies: 0", b:Get() == 0 and w._wr_bond:value() == 0, b:Get())
+    Sleep(1); a.sg:GoToState("dissipated"); b:Set(100); press(); check("without abigail: refused", b:Get() == 100 and said == R.NOABIGAIL, said)
+    gb:Summon(Spawn("abigail_flower")); a.sg:GoToState("idle"); gb:SummonComplete(); idle(); press(); check("works again", b:IsFused(), said)
+    ah:SetVal(0); a:PushEvent("death"); Sleep(.2); check("she dies inside: parted, gone", not b:IsFused() and a.entity:GetParent() == nil and not gb.summoned, a.sg.currentstate.name)
+    Sleep(1); a.sg:GoToState("dissipated"); gb:Summon(Spawn("abigail_flower")); a.sg:GoToState("idle"); gb:SummonComplete(); idle(); b:Set(100); press(); check("and again", b:IsFused(), said); Sleep(.6)
+    h:Kill(); Sleep(.2); check("wendy dies: parted, abigail recalled", b:Get() == 0 and not b:IsFused() and not a.inlimbo and not gb.summoned and count("wr_fusion") == 0, table.concat({ b:Get(), tostring(b:IsFused()), tostring(a.inlimbo), tostring(gb.summoned), count("wr_fusion"), tostring(h:IsDead()), a.sg.currentstate.name }, " ")); press(); check("dead: nothing", said == nil, said)
     end
     print("WRTEST DONE")
 end

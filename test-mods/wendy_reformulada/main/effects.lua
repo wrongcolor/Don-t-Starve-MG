@@ -59,47 +59,51 @@ function WR_FX.AbigailRebirth(ghost)
     Sound(ghost, "dontstarve/characters/wendy/abigail/howl")
 end
 
-function WR_FX.Twin(wendy, abigail)
+-- Her soul crosses to Wendy, then her shape rises at Wendy's back.
+function WR_FX.StartFusion(wendy, abigail)
+    At("attune_out_fx", abigail)
+    if not abigail:IsNear(wendy, 1.5) then
+        At("wr_spirit", abigail):Chase(wendy, function() end)
+    end
+    local shape = On("wr_fusion", wendy)
+    shape:CopyLook(abigail)
+    wendy.wr_fusion_fx = shape
     On("abigail_rising_twinkles_fx", wendy)
-    Sound(abigail, "dontstarve/ghost/ghost_girl_howl")
+    Sound(wendy, "meta5/abigail/abigail_nightmare_buff_stinger")
+    wendy.components.colouradder:PushColour("wr_fusion", .16, .04, .1, 0)
+    wendy.components.bloomer:PushBloom("wr_fusion", "shaders/anim.ksh", 1)
+    shape:DoPeriodicTask(.4, function() -- petals where she runs
+        if wendy.sg:HasStateTag("moving") and wendy.entity:IsVisible() then
+            At("ghostflower_spirit1_fx", wendy)
+        end
+    end)
 end
 
-function WR_FX.TwinHit(target)
-    if target.components.combat ~= nil and target.components.combat.hiteffectsymbol ~= nil then
-        At("abigail_gestalt_hit_fx", target)
+function WR_FX.StopFusion(wendy)
+    if wendy.wr_fusion_fx ~= nil then
+        wendy.wr_fusion_fx:Remove()
+        wendy.wr_fusion_fx = nil
     end
+    wendy.components.colouradder:PopColour("wr_fusion")
+    wendy.components.bloomer:PopBloom("wr_fusion")
+end
+
+function WR_FX.FusionSwing(wendy, target)
+    if wendy.wr_fusion_fx ~= nil then
+        wendy.wr_fusion_fx:Swing()
+    end
+    At("abigail_gestalt_hit_fx", target)
     Sound(target, "meta5/abigail/gestalt_abigail_dashattack_hit")
 end
 
-function WR_FX.Swap(wendy, abigail)
-    for _, inst in ipairs({ wendy, abigail }) do
-        At("ghostflower_spirit1_fx", inst)
-        On("abigail_rising_twinkles_fx", inst)
+function WR_FX.FusionBurst(abigail, pos, radius)
+    local ring = At("wr_burst", abigail)
+    ring.radius:set(radius)
+    ring.pink:set(true)
+    for i = 1, 6 do
+        local angle = i * GLOBAL.TWOPI / 6
+        SpawnPrefab("ghostflower_spirit2_fx").Transform:SetPosition(
+            pos.x + math.cos(angle) * radius * .5, 0, pos.z + math.sin(angle) * radius * .5)
     end
-    At("attune_out_fx", wendy)
-end
-
-local MOURNING_PERIOD = .8
-
-function WR_FX.StartMourning(wendy, abigail)
-    On("abigail_shadow_buff_fx", abigail)
-    Sound(wendy, "meta5/abigail/abigail_nightmare_buff_stinger")
-    WR_FX.StopMourning(wendy, true)
-    wendy.wr_mourning_fx = wendy:DoPeriodicTask(MOURNING_PERIOD, function()
-        At("ghostlyelixir_player_retaliation_dripfx", wendy)
-        local abigail = WR_GetAbigail(wendy)
-        if abigail ~= nil then
-            On("abigail_rising_twinkles_fx", abigail)
-        end
-    end, 0)
-end
-
-function WR_FX.StopMourning(wendy, silent)
-    if wendy.wr_mourning_fx ~= nil then
-        wendy.wr_mourning_fx:Cancel()
-        wendy.wr_mourning_fx = nil
-        if not silent then
-            At("attune_out_fx", wendy)
-        end
-    end
+    Sound(abigail, "dontstarve/characters/wendy/abigail/howl")
 end

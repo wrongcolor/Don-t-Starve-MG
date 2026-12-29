@@ -46,7 +46,7 @@ serve() { # suite, world folder, port
     # two servers on the same port never finish starting.
     printf '[NETWORK]\nserver_port = %s\n[SHARD]\nis_master = true\n[STEAM]\nmaster_server_port = %s\nauthentication_port = %s\n' "$port" $((port + 1000)) $((port + 2000)) > "$c/Master/server.ini"
     local options=""
-    [ "$suite" = config ] && options=", configuration_options = { TWIN_COST = 5, SWAP_COST = 30, MOURNING_COST = 75, BOND_GAIN = 8, DAY_DAMAGE = 30, MAX_ELIXIRS = 1, PASSAGE_COOLDOWN = 0, PASSAGE_SANITY_MULT = 2 }"
+    [ "$suite" = config ] && options=", configuration_options = { FUSION_TIME = 10, FUSION_BURST_DAMAGE = 300, SKILL_POINTS = 5, SKILL_PATHS = 0, BOND_GAIN = 8, DAY_DAMAGE = 30, MAX_ELIXIRS = 1, PASSAGE_COOLDOWN = 0, PASSAGE_SANITY_MULT = 2 }"
     echo "return { wendy_reformulada = { enabled = true$options }, wr_test_$suite = { enabled = true } }" > "$c/Master/modoverrides.lua"
     case $2 in *_caves) echo 'return { override_enabled = true, preset = "DST_CAVE", location = "cave", overrides = { world_size = "small" } }' > "$c/Master/worldgenoverride.lua" ;; esac
     for _ in 1 2; do

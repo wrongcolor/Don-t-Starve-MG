@@ -41,7 +41,7 @@ local function HasFoe(wendy, abigail)
 end
 
 local function Howl(buff, wendy, abigail)
-    WR_AbigailGesture(abigail, "wr_mourning")
+    WR_AbigailGesture(abigail, "wr_howl")
     buff:DoTaskInTime(HOWL_DELAY, function()
         if not CanAct(abigail) or not wendy:IsValid() then
             return

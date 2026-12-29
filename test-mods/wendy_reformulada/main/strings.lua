@@ -156,22 +156,16 @@ local BOND = {
         REASONS = {
             NOABIGAIL = "I need Abigail by my side.",
             NOBOND = "Our bond isn't strong enough yet.",
-            NOTARGET = "There is nothing for us to strike.",
-            NOGROUND = "There is no ground beneath her.",
             BUSY = "Not now.",
-            ALREADY = "We already share this pain.",
-            MOURNING = "We share this pain, Abigail.",
+            FUSED = "We are one, Abigail.",
         },
     },
     pt = {
         REASONS = {
             NOABIGAIL = "Preciso da Abigail ao meu lado.",
             NOBOND = "Nosso vínculo ainda está fraco.",
-            NOTARGET = "Não há nada para golpearmos.",
-            NOGROUND = "Não há chão embaixo dela.",
             BUSY = "Agora não.",
-            ALREADY = "Já dividimos esta dor.",
-            MOURNING = "Dividimos esta dor, Abigail.",
+            FUSED = "Somos uma só, Abigail.",
         },
     },
 }

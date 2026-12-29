@@ -229,8 +229,8 @@ for _, prefab in ipairs({ "wendy", "abigail" }) do
                     SetFlowers(buff, 0)
                     Bloom(inst)
                     if prefab == "wendy" then
-                        -- Same timer as Soul Swap, so the rest of a swarm can't undo it.
-                        inst.wr_swap_until = math.max(inst.wr_swap_until or 0, GetTime() + WR.DRINK_FLOWERS_INVINCIBLE_TIME)
+                        -- Same timer as the fusion, so the rest of a swarm can't undo it.
+                        inst.wr_safe_until = math.max(inst.wr_safe_until or 0, GetTime() + WR.DRINK_FLOWERS_INVINCIBLE_TIME)
                     end
                 end
             end

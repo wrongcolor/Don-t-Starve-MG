@@ -1,7 +1,7 @@
 name = "Wendy Reformulada"
-description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que paga três golpes em dupla."
+description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que, cheia, funde as duas irmãs."
 author = "wrongcolor"
-version = "0.14.1"
+version = "0.15.0"
 
 api_version = 10
 
@@ -54,21 +54,17 @@ local function Rule(name, default, values, label, hover, before, after, names)
 end
 
 Section("TITLE_KEYS", T("Keys", "Teclas"), T("Each player picks their own.", "Cada jogador escolhe as suas."), true)
-Key("KEY_TWIN", "KEY_R", T("Twin Strike", "Golpe Gêmeo"),
-    T("Abigail dashes at the target and your next hit deals double damage.", "Abigail avança no alvo, e seu próximo ataque causa o dobro de dano."))
-Key("KEY_SWAP", "KEY_T", T("Soul Swap", "Troca de Almas"),
-    T("You and Abigail trade places.", "Você e a Abigail trocam de lugar."))
-Key("KEY_MOURNING", "KEY_G", T("Shared Mourning", "Luto Compartilhado"),
-    T("For 10 s Abigail attacks twice as fast and takes half of your damage.", "Por 10 s, Abigail ataca 2x mais rápido e recebe metade do seu dano."))
+Key("KEY_FUSION", "KEY_R", T("Fusion", "Fusão"),
+    T("With the bond full, Abigail goes into you. Press again to let her out early.", "Com o Vínculo cheio, a Abigail entra em você. Aperte de novo para soltá-la antes."))
 
 local WORLD = T("These rules belong to the world: change them in the world's own Mods tab.", "Estas regras são do mundo: mude na aba Mods do próprio mundo.")
-local BOND = T("How much of the bar, which holds 100, each use takes.", "Quanto cada uso tira da barra, que vai até 100.")
 Section("TITLE_BOND", T("Bond", "Vínculo"), WORLD)
-Rule("TWIN_COST", 10, { 5, 10, 15, 20, 30, 40 }, T("Twin Strike cost", "Custo do Golpe Gêmeo"), BOND)
-Rule("SWAP_COST", 20, { 5, 10, 20, 30, 40, 50 }, T("Soul Swap cost", "Custo da Troca de Almas"), BOND)
-Rule("MOURNING_COST", 50, { 25, 40, 50, 60, 75, 100 }, T("Shared Mourning cost", "Custo do Luto Compartilhado"), BOND)
 Rule("BOND_GAIN", 4, { 2, 3, 4, 6, 8 }, T("Bond per shared hit", "Vínculo por golpe em dupla"),
-    T("Gained when Abigail hits what Wendy has just hit.", "Ganho quando a Abigail acerta quem a Wendy acabou de acertar."), "+")
+    T("Gained when Abigail hits what Wendy has just hit. The bar holds 100.", "Ganho quando a Abigail acerta quem a Wendy acabou de acertar. A barra vai até 100."), "+")
+Rule("FUSION_TIME", 15, { 10, 15, 20, 30 }, T("Fusion time", "Duração da Fusão"),
+    T("How long a full bar lasts.", "Quanto dura uma barra cheia."), "", " s")
+Rule("FUSION_BURST_DAMAGE", 150, { 50, 100, 150, 200, 300 }, T("Fusion burst damage", "Dano da explosão da Fusão"),
+    T("To each enemy around, when Abigail comes out.", "Em cada inimigo em volta, quando a Abigail sai."))
 
 Section("TITLE_ABIGAIL", "Abigail", WORLD)
 Rule("DAY_DAMAGE", 20, { 15, 20, 25, 30 }, T("Damage by day", "Dano de dia"),
@@ -98,13 +94,9 @@ Rule("FRIEND_MAX", 3, { 0, 1, 2, 3, 4, 6 }, T("Ghosts that follow Wendy", "Fanta
     T("At most. They come from awake, decorated gravestones and join her for a petal.", "No máximo. Vêm de lápides despertas e decoradas, e seguem a Wendy por uma pétala."), "", "", { [0] = T("None", "Nenhum") })
 
 Section("TITLE_SKILLS", T("Skills", "Habilidades"), WORLD)
-Add({
-    name = "ALL_SKILLS",
-    label = T("Wendy's full skill tree", "Árvore da Wendy completa"),
-    hover = T("An insight point for every skill, with the paths of light and shadow open together.", "Um ponto de insight para cada habilidade, e os caminhos de luz e sombra abertos juntos."),
-    options = {
-        { description = T("Unlocked (default)", "Liberada (padrão)"), data = true },
-        { description = T("Game rules", "Regras do jogo"), data = false },
-    },
-    default = true,
-})
+Rule("SKILL_POINTS", 99, { 0, 5, 10, 99 }, T("Wendy's insight points", "Pontos de insight da Wendy"),
+    T("Extra points come on top of the ones she earns, which stop at 15.", "Os pontos extras se somam aos que ela ganha jogando, que vão até 15."), "+", "",
+    { [0] = T("Game rules", "Regras do jogo"), [99] = T("All skills", "Todas") })
+Rule("SKILL_PATHS", 1, { 0, 1 }, T("Paths of light and shadow", "Caminhos de luz e sombra"),
+    T("Open: both together, with no boss to beat first.", "Abertos: os dois juntos, sem precisar vencer chefes."), "", "",
+    { [0] = T("Game rules", "Regras do jogo"), [1] = T("Open", "Abertos") })

@@ -13,7 +13,7 @@ Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, 
 | Suíte | O que confere |
 |---|---|
 | `abigail` | Invocação, dano, morte e elixires na Abigail |
-| `bond1`, `bond2` | Barra de Vínculo e os três golpes (partes de `bond.lua`) |
+| `bond1`, `bond2` | Barra de Vínculo e a Fusão das irmãs (partes de `bond.lua`) |
 | `drinks` | Elixires que a Wendy bebe |
 | `superdrinks1`, `superdrinks2` | Elixires da escuridão (1) e da luz (2), na Wendy e na Abigail (partes de `superdrinks.lua`) |
 | `elixir_fx` | Desenho dos espíritos, das sombras e da lua, que um servidor sem tela não executa |
@@ -22,7 +22,7 @@ Precisa do Git Bash no Windows e do **Don't Starve Together Dedicated Server**, 
 | `graves` | Mourning Glory das lápides decoradas, pilha sem limite e fantasmas que seguem a Wendy |
 | `slots` | Até três elixires juntos em cada irmã, os ícones deles e o peso com o Vigor Mortis |
 | `skilltree` | Árvore de habilidades completa, sem estragar o perfil do jogador |
-| `config` | Tela de configuração, e um mundo com as regras mudadas nela |
+| `config` | Tela de configuração, pontos de habilidade, e um mundo com as regras mudadas nela |
 | `passage` | Lápides, custo, convites, lua cheia e urna |
 | `passage_scene` | Abigail na flor, viagem interrompida e preço mostrado |
 | `map_effects` | Mapa de destinos, efeitos e a cena da viagem |

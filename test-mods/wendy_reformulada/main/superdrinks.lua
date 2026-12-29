@@ -388,7 +388,7 @@ AddPrefabPostInit("abigail", function(inst)
             burst.radius:set(WR.BURST_RADIUS)
             SpawnPrefab("abigail_gestalt_hit_fx").Transform:SetPosition(pos:Get())
             WR_ForEachFoe(wendy, pos, WR.BURST_RADIUS, target, function(foe)
-                foe.components.combat:GetAttacked(inst, 0, nil, nil, { planar = WR.BURST_DAMAGE })
+                foe.components.combat:GetAttacked(inst.inlimbo and wendy or inst, 0, nil, nil, { planar = WR.BURST_DAMAGE }) -- fused, see bond.lua
             end)
         end
     end)

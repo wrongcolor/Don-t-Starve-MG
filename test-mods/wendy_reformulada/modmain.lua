@@ -1,7 +1,7 @@
 -- Hand-written mod (not generated from a ModProject): it changes the vanilla
 -- Wendy/Abigail instead of adding new content. Every balance number lives in
 -- main/numbers.lua.
-PrefabFiles = {}
+PrefabFiles = { "wr_fusion" }
 
 modimport("main/numbers")
 modimport("main/strings")

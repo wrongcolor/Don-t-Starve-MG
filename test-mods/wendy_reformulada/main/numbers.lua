@@ -132,29 +132,22 @@ WR = {
     BOND_MIN_INTERVAL = 0.4,        -- merges the hits of a single swing
     BOND_IDLE_TIME = 10,
     BOND_DECAY = 2,                 -- per second
-    STRIKE_MIN_INTERVAL = 0.5,
 
-    -- Twin Strike
-    TWIN_COST = 10,
-    TWIN_DAMAGE_MULT = 2,
-    TWIN_WINDOW = 3,
-    TWIN_RANGE = 15,
-
-    -- Soul Swap
-    SWAP_COST = 20,
-    SWAP_INVINCIBLE_TIME = 0.5,
-
-    -- Shared Mourning
-    MOURNING_COST = 50,
-    MOURNING_TIME = 10,
-    MOURNING_ATTACK_SPEED = 2,
-    MOURNING_SHARE = 0.5,
-    MOURNING_MIN_HEALTH = 0.1,      -- of Abigail's max health
+    -- The sisters' fusion, for a full bar
+    FUSION_TIME = 15,               -- seconds for a full bar to drain
+    FUSION_SPEED_MULT = 1.3,
+    FUSION_ECHO_RADIUS = 3,         -- around whoever Wendy hits, with Abigail's damage
+    FUSION_ECHO_INTERVAL = 0.2,     -- merges the hits of a single swing
+    FUSION_BURST_DAMAGE = 150,      -- when Abigail comes out
+    FUSION_BURST_RADIUS = 7,
+    FUSION_BURST_PANIC = 3,         -- seconds, not on bosses
+    FUSION_SAFE_TIME = 0.5,         -- nothing hurts Wendy, fusing and parting
+    FUSION_KEY_INTERVAL = 0.5,
 }
 
 -- What the world's configuration screen changes, see modinfo.lua.
 for _, name in ipairs({
-    "TWIN_COST", "SWAP_COST", "MOURNING_COST", "BOND_GAIN",
+    "BOND_GAIN", "FUSION_TIME", "FUSION_BURST_DAMAGE",
     "DAY_DAMAGE",
     "MAX_ELIXIRS", "DRINK_TWIN_COST", "DRINK_TWIN_MAX", "DRINK_MOON_DAMAGE", "DRINK_MOON_TIME_TO_FALL",
     "PASSAGE_MAX_GRAVES", "PASSAGE_COOLDOWN", "PASSAGE_SANITY_MULT",

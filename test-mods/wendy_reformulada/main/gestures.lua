@@ -1,5 +1,5 @@
--- What the sisters do when a bond strike is used. All of it is Wendy's and
--- Abigail's own vanilla animation, cut short: a strike is used mid-fight, so
+-- What the sisters do when they fuse and when they part. All of it is Wendy's
+-- and Abigail's own vanilla animation, cut short: it happens mid-fight, so
 -- she can walk or attack again after the first few frames.
 local G = GLOBAL
 local FRAMES = G.FRAMES
@@ -8,12 +8,10 @@ local SpawnPrefab = G.SpawnPrefab
 -- frame: where the first animation starts. busy: frames until she can act.
 local GESTURES =
 {
-    -- Whispers to the flower: Abigail, go.
-    twin = { anims = { "wendy_commune_pre", "wendy_commune_pst" }, busy = 10, whisper = true },
-    -- The flower bursts and she opens her arms, already in the other place.
-    swap = { anims = { "wendy_recall_pst" }, frame = 4, busy = 6, fx = "abigailunsummonfx", sound = "dontstarve/characters/wendy/recall" },
-    -- Throws the flower up with both hands.
-    mourning = { anims = { "wendy_channel_pst" }, frame = 12, busy = 14, fx = "abigailsummonfx", sound = "dontstarve/characters/wendy/summon" },
+    -- The flower bursts and she opens her arms, taking Abigail in.
+    fuse = { anims = { "wendy_recall_pst" }, frame = 4, busy = 6, fx = "abigailunsummonfx", sound = "dontstarve/characters/wendy/recall" },
+    -- Throws the flower up with both hands, letting her out.
+    part = { anims = { "wendy_channel_pst" }, frame = 12, busy = 14, fx = "abigailsummonfx", sound = "dontstarve/characters/wendy/summon" },
 }
 
 -- The flower she carries, or the plain one.
@@ -65,9 +63,6 @@ AddStategraphState("wilson", G.State{
         if gesture.sound ~= nil then
             inst.SoundEmitter:PlaySound(gesture.sound)
         end
-        if gesture.whisper then
-            inst.SoundEmitter:PlaySound("dontstarve/characters/wendy/wisper", "wr_whisper")
-        end
         inst.sg:SetTimeout(gesture.busy * FRAMES)
     end,
 
@@ -91,12 +86,11 @@ AddStategraphState("wilson", G.State{
     },
 
     onexit = function(inst)
-        inst.SoundEmitter:KillSound("wr_whisper")
         inst.AnimState:ClearOverrideSymbol("flower")
     end,
 })
 
--- Waits a moment for her own blow to land, then plays. What the strike does
+-- Waits a moment for her own blow to land, then plays. What the fusion does
 -- never waits for it.
 function WR_Gesture(wendy, name)
     if wendy.wr_gesture_task ~= nil then
@@ -126,29 +120,9 @@ end
 --------------------------------------------------------------------------
 -- Abigail
 
--- Shows up where Wendy was.
-AddStategraphState("abigail", G.State{
-    name = "wr_swap",
-    tags = { "busy" },
-
-    onenter = function(inst)
-        inst.components.locomotor:Stop()
-        inst.AnimState:PlayAnimation("appear")
-    end,
-
-    events =
-    {
-        G.EventHandler("animover", function(inst)
-            if inst.AnimState:AnimDone() then
-                inst.sg:GoToState("idle")
-            end
-        end),
-    },
-})
-
 -- Swells with rage. She keeps hurting whoever is around her meanwhile.
 AddStategraphState("abigail", G.State{
-    name = "wr_mourning",
+    name = "wr_howl",
     tags = { "busy" },
 
     onenter = function(inst)

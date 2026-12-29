@@ -72,11 +72,10 @@ local function run()
     end
     w.HUD = nil; G.TheWorld.minimap = real
     -- effects
-    local b = w.components.wr_bond; local R = G.GetModRPCHandler("wendy_reformulada", "strike")
+    local b = w.components.wr_bond; local R = G.GetModRPCHandler("wendy_reformulada", "fusion")
     local sp = Spawn("spider"); sp:SetBrain(nil); sp.entity:SetCanSleep(false); sp.components.health:SetMaxHealth(9999); sp.Transform:SetPosition(ox + 3, 0, oz)
-    local n = count("abigail_rising_twinkles_fx"); b:Set(100); R(w, "twin", sp); check("twin glow", count("abigail_rising_twinkles_fx") > n, ""); n = count("abigail_gestalt_hit_fx"); sp.components.combat:GetAttacked(w, 5); check("doubled hit effect", count("abigail_gestalt_hit_fx") == n + 1, ""); sp.components.combat:GetAttacked(w, 5); check("only once", count("abigail_gestalt_hit_fx") == n + 1, "")
-    Sleep(2); a.components.aura:Enable(false); a.sg:GoToState("idle"); n = count("attune_out_fx"); b:Set(100); R(w, "swap"); check("swap effect", count("attune_out_fx") > n, ""); Sleep(.6)
-    n = count("ghostlyelixir_player_retaliation_dripfx"); b:Set(100); R(w, "mourning"); Sleep(1); check("mourning effects", w.wr_mourning_fx ~= nil and count("ghostlyelixir_player_retaliation_dripfx") > n, ""); b:Break(); check("effects end with it", w.wr_mourning_fx == nil, "")
+    local n = count("abigail_rising_twinkles_fx"); b:Set(100); R(w); local shape = w.wr_fusion_fx; check("her shape and a glow", shape ~= nil and shape.entity:GetParent() == w and count("abigail_rising_twinkles_fx") > n, ""); Sleep(.5); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end
+    sp.Transform:SetPosition(w.Transform:GetWorldPosition()); w.components.combat.laststartattacktime = nil; w.components.combat:DoAttack(sp); check("strikes with her", shape.AnimState:IsCurrentAnimation("attack_pre") and count("abigail_gestalt_hit_fx") == 1, count("abigail_gestalt_hit_fx")); Sleep(.2); R(w); check("pink ring, shape gone", count("wr_burst") == 1 and w.wr_fusion_fx == nil and not shape:IsValid(), count("wr_burst")); Sleep(1); a.components.aura:Enable(false); a.sg:GoToState("idle"); if w.sg:HasStateTag("busy") then w.sg:GoToState("idle") end
     sp:Remove(); w.components.wr_traveler.lasthurt = nil; w.Physics:Teleport(ox + 3, 0, oz + 2); Sleep(.3)
     G.GetModRPCHandler("wendy_reformulada", "choose")(w, data.id, data.dests[1].id); Sleep(.3); check("praying with the flower, camera close", w.AnimState:IsCurrentAnimation("wendy_channel") and w.player_classified.cameradistance:value() == 16, w.player_classified.cameradistance:value())
     local g; for _, v in pairs(G.Ents) do if (v.prefab == "wr_passage_abigail" or v.prefab == "abigail") and v.AnimState:IsCurrentAnimation("wendy_resurrect") then g = v end end; check("abigail grieves on the grave", g ~= nil and g.entity:IsVisible(), g)

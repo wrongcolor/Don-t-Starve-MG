@@ -1,6 +1,6 @@
--- Wendy's whole skill tree: a point for every skill, and the paths of light
--- and of shadow open together, with no boss to beat first. The player still
--- picks the skills. Runs on the server and on every client, which both check.
+-- Wendy's skill tree: more points than the game gives, up to one for every
+-- skill, and the paths of light and of shadow open together, with no boss to
+-- beat first. Each is an option of its own. The player still picks the skills. Runs on the server and on every client, which both check.
 local G = GLOBAL
 
 -- Abigail wearing both forms. Vanilla never has them at once, so the end of
@@ -33,7 +33,9 @@ AddPrefabPostInit("abigail", function(inst)
     end
 end)
 
-if not GetModConfigData("ALL_SKILLS") then
+local EXTRA = GetModConfigData("SKILL_POINTS") or 99
+local OPEN = GetModConfigData("SKILL_PATHS") ~= 0
+if EXTRA == 0 and not OPEN then
     return
 end
 
@@ -42,7 +44,7 @@ local SkillTreeData = require("skilltreedata")
 local TREE = defs.SKILLTREE_DEFS.wendy
 
 for _, name in ipairs({ "wendy_shadow_lock_1", "wendy_shadow_lock_2", "wendy_lunar_lock_1", "wendy_lunar_lock_2" }) do
-    if TREE[name] ~= nil then
+    if OPEN and TREE[name] ~= nil then
         TREE[name].lock_open = function() return true end
     end
 end
@@ -52,7 +54,8 @@ local wendys = false
 
 local _GetPointsForSkillXP = SkillTreeData.GetPointsForSkillXP
 function SkillTreeData:GetPointsForSkillXP(...)
-    return wendys and defs.SKILLTREE_METAINFO.wendy.TOTAL_SKILLS_COUNT or _GetPointsForSkillXP(self, ...)
+    local points = _GetPointsForSkillXP(self, ...)
+    return wendys and math.min(points + EXTRA, defs.SKILLTREE_METAINFO.wendy.TOTAL_SKILLS_COUNT) or points
 end
 
 local _GetAvailableSkillPoints = SkillTreeData.GetAvailableSkillPoints

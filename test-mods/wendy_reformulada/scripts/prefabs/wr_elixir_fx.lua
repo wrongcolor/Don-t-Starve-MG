@@ -548,12 +548,17 @@ local function UpdateBurst(inst)
     local scale = 2 * inst.radius:value() / RING_SIZE * (.2 + .8 * progress)
     local strength = 1 - progress * progress
     inst.ring.AnimState:SetScale(scale, scale)
-    inst.ring.AnimState:SetMultColour(strength * .75, strength * .9, strength, strength)
+    if inst.pink:value() then -- the sisters parting, see main/bond.lua
+        inst.ring.AnimState:SetMultColour(strength, strength * .5, strength * .7, strength)
+    else
+        inst.ring.AnimState:SetMultColour(strength * .75, strength * .9, strength, strength)
+    end
 end
 
 local function burst_fn()
     local inst = MakeFx()
     inst.radius = net_float(inst.GUID, "wr_burst.radius")
+    inst.pink = net_bool(inst.GUID, "wr_burst.pink")
 
     if not TheNet:IsDedicated() then
         inst.ring = MakeLocalFx()

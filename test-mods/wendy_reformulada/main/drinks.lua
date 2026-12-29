@@ -193,7 +193,6 @@ AddPrefabPostInit("wendy", function(inst)
     if not G.TheWorld.ismastersim then
         return
     end
-    -- After Shared Mourning took Abigail's part (main/bond.lua).
     local health = inst.components.health
     local _deltamodifierfn = health.deltamodifierfn
     health.deltamodifierfn = function(inst, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb, ...)
@@ -326,9 +325,7 @@ end)
 OnWendyDrink("revive", function(tunings)
     tunings.ONAPPLY_PLAYER = Chain(tunings.ONAPPLY_PLAYER, function(_, wendy)
         local bond = wendy.components.wr_bond
-        if not bond:IsMourning() then
-            bond:TouchCombat() -- starts fading later, not right away
-            bond:Set(bond:Get() + WR.DRINK_EXPERIENCE_BOND)
-        end
+        bond:TouchCombat() -- starts fading later, not right away
+        bond:Set(bond:Get() + WR.DRINK_EXPERIENCE_BOND) -- while fused, that is more time
     end)
 end)
