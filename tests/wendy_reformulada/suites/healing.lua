@@ -31,17 +31,17 @@ local function run()
     s.components.combat:GetAttacked(w, 60); check("120: a soul leaves the enemy", count("wr_spirit") == 1, count("wr_spirit")); Sleep(1); check("and heals 5 when it arrives", near(h.currenthealth - h0, 5), h.currenthealth - h0)
     h0 = h.currenthealth; for _ = 1, 9 do s.components.combat:GetAttacked(w, 130) end; Sleep(.9); local first = h.currenthealth - h0; Sleep(7); check("one per second, 5 waiting at most", first <= 10 and near(h.currenthealth - h0, 30), first .. " " .. h.currenthealth - h0)
     h0 = h.currenthealth; kill(a); Sleep(1.2); check("a kill of abigail's leaves one too", near(h.currenthealth - h0, 5), h.currenthealth - h0)
-    full(); ah:SetPercent(.5); local a0 = ah.currenthealth; s.components.combat:GetAttacked(w, 121); Sleep(1.5); check("not hurt: it goes to abigail", near(ah.currenthealth - a0, 20) and h:GetPercent() == 1, ah.currenthealth - a0)
+    full(); ah:SetPercent(.5); local a0 = ah.currenthealth; s.components.combat:GetAttacked(w, 121); Sleep(1.5); check("not hurt: it goes to abigail", near(ah.currenthealth - a0, 15) and h:GetPercent() == 1, ah.currenthealth - a0)
     full(); s.components.combat:GetAttacked(w, 121); Sleep(.3); check("both healthy: none", count("wr_spirit") == 0, "")
     local wall = Spawn("wall_stone"); wall.Transform:SetPosition(ox - 3, 0, oz); h:SetPercent(.5); wall:PushEvent("x"); w:PushEvent("onhitother", { target = wall, damage = 500 }); Sleep(.3); check("walls have no soul", count("wr_spirit") == 0, ""); wall:Remove()
 
     -- on Abigail
     clear(); full(); bf = give(a, "slowregen"); ah:SetPercent(.5); a0 = ah.currenthealth; Sleep(1.2); check("abigail: nothing at rest", ah.currenthealth == a0 and near(left(bf), 480, 3), ah.currenthealth - a0)
-    s.components.combat:GetAttacked(a, 121); Sleep(1.2); check("abigail: 20 a soul", near(ah.currenthealth - a0, 20), ah.currenthealth - a0)
+    s.components.combat:GetAttacked(a, 121); Sleep(1.2); check("abigail: 15 a soul", near(ah.currenthealth - a0, 15), ah.currenthealth - a0)
     ah:SetPercent(1); h:SetPercent(.5); h0 = h.currenthealth; s.components.combat:GetAttacked(a, 121); Sleep(1.2); check("hers go to wendy", near(h.currenthealth - h0, 5), h.currenthealth - h0)
     a.Transform:SetPosition(ox + 30, 0, oz); h0 = h.currenthealth; s.components.combat:GetAttacked(a, 121); Sleep(.5); check("not from afar", h.currenthealth == h0, ""); a.Transform:SetPosition(ox + 1, 0, oz + 1)
-    ah:SetPercent(.5); bf.slowed = true; a0 = ah.currenthealth; Sleep(1); s.components.combat:GetAttacked(a, 121); Sleep(1.2); check("blossom skill: half", near(ah.currenthealth - a0, 10), ah.currenthealth - a0)
-    clear(); full(); ah:SetPercent(.3); give(a, "slowregen"); a0 = ah.currenthealth; a.components.aura:Enable(true); Sleep(13); a.components.aura:Enable(false); check("her own attacks do it", ah.currenthealth - a0 >= 20, ah.currenthealth - a0)
+    ah:SetPercent(.5); bf.slowed = true; a0 = ah.currenthealth; Sleep(1); s.components.combat:GetAttacked(a, 121); Sleep(1.2); check("blossom skill: half", near(ah.currenthealth - a0, 7.5), ah.currenthealth - a0)
+    clear(); full(); ah:SetPercent(.3); give(a, "slowregen"); a0 = ah.currenthealth; a.components.aura:Enable(true); Sleep(13); a.components.aura:Enable(false); check("her own attacks do it", ah.currenthealth - a0 >= 15, ah.currenthealth - a0)
 
     -- the flowers, on Wendy
     clear(); full(); bf = give(w, "fastregen"); local fx = bf.wr_flowers_fx; check("three flowers, 4 min", bf.wr_flowers == 3 and fx.count:value() == 3 and near(left(bf), 240, 2), left(bf))

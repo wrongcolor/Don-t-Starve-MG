@@ -30,7 +30,7 @@ WR = {
     HARVEST_DAMAGE = 120,           -- for each soul torn out
     HARVEST_PERIOD = 1,             -- seconds between two souls
     HARVEST_MAX_WAITING = 5,
-    HARVEST_HEAL = 20,              -- each soul, on Abigail
+    HARVEST_HEAL = 15,              -- each soul, on Abigail
     HEALING_SISTER_RADIUS = 20,     -- how far the other sister can be, for both healing elixirs
 
     -- Spectral Cure-All, on either sister
