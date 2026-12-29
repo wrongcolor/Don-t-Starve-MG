@@ -1,7 +1,12 @@
 name = "Wendy Reformulada"
-description = "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que, cheia, funde as duas irmãs."
+local pt = locale == "pt" or locale == "br"
+local function T(en, br) return pt and br or en end
+
+description = T(
+    "Wendy fights side by side with Abigail: elixirs with a role on each sister, quick summoning, a gentler loss when Abigail dies, travel between gravestones and a Bond bar that, once full, fuses the two sisters.",
+    "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que, cheia, funde as duas irmãs.")
 author = "wrongcolor"
-version = "0.15.1"
+version = "0.15.2"
 
 api_version = 10
 
@@ -14,14 +19,17 @@ hamlet_compatible = false
 all_clients_require_mod = true
 client_only_mod = false
 
+icon_atlas = "modicon.xml"
+icon = "modicon.tex"
+
+server_filter_tags = { "wendy", "abigail" }
+
 forumthread = ""
 priority = 0
 
 -- The configuration screen. There is no ipairs here. World rules are named after
 -- the number they replace in main/numbers.lua, and the defaults must match it
 -- (the "config" test suite checks both).
-local pt = locale == "pt" or locale == "br"
-local function T(en, br) return pt and br or en end
 
 configuration_options = {}
 local function Add(option)

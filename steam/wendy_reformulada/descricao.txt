@@ -1,0 +1,81 @@
+[h1]Wendy Reformulada[/h1]
+[i]English below.[/i]
+
+Neste mod, a Wendy para de só assistir. Ela e a Abigail lutam juntas, viram uma só e viajam pelos túmulos.
+
+[h2]Fusão das irmãs[/h2]
+[list]
+[*] Batam no mesmo alvo para encher a barra de Vínculo.
+[*] Com a barra cheia, aperte [b]R[/b]: a Abigail entra na Wendy por 15 segundos.
+[*] Os golpes somam o dano das duas e acertam em área. A Wendy corre mais rápido e atravessa criaturas.
+[*] No fim, a Abigail sai numa explosão que fere e assusta os inimigos. Aperte R de novo para soltá-la antes.
+[/list]
+
+[h2]Elixires para as duas[/h2]
+[list]
+[*] Cada um dos nove elixires tem um efeito na Abigail e outro na Wendy.
+[*] Até três ao mesmo tempo em cada irmã.
+[*] Para beber, a Wendy precisa usar a Wraith's Wreath.
+[/list]
+
+[h2]Passagem dos Mortos[/h2]
+[list]
+[*] Desperte lápides com uma Mourning Glory e viaje entre elas pelo mapa.
+[*] Amigos por perto podem ir junto.
+[*] Cada viagem gasta uma Mourning Glory e um pouco de sanidade.
+[/list]
+
+[h2]E mais[/h2]
+[list]
+[*] Invocação da Abigail em 1 segundo. Quando ela morre, perde só um nível.
+[*] Fantasmas de lápides decoradas seguem a Wendy em troca de uma pétala.
+[*] Lápides decoradas dão Mourning Glory a cada 5 minutos.
+[*] Todos os pontos de habilidade da Wendy, com luz e sombra juntas. Dá para voltar às regras do jogo.
+[/list]
+
+[b]Configuração:[/b] custos, danos, tempos, limites e pontos de habilidade mudam na tela de configuração do mod.
+[b]Multijogador:[/b] todos precisam ter o mod na mesma versão.
+[b]Idiomas:[/b] português e inglês.
+
+O mod ainda está em desenvolvimento, e os números podem mudar. Se achar um problema, conte nos comentários o que aconteceu e quais outros mods estavam ativos.
+
+[hr][/hr]
+[h1]Wendy Reformulada (English)[/h1]
+
+In this mod, Wendy stops just watching. She and Abigail fight together, become one and travel through the graves.
+
+[h2]The sisters' fusion[/h2]
+[list]
+[*] Hit the same target together to fill the Bond bar.
+[*] With the bar full, press [b]R[/b]: Abigail goes into Wendy for 15 seconds.
+[*] Each blow adds up both sisters' damage and hits an area. Wendy runs faster and goes through creatures.
+[*] At the end, Abigail bursts out, hurting and scaring the enemies around. Press R again to let her out early.
+[/list]
+
+[h2]Elixirs for both[/h2]
+[list]
+[*] Each of the nine elixirs does one thing on Abigail and another on Wendy.
+[*] Up to three at once on each sister.
+[*] Wendy has to wear the Wraith's Wreath to drink them.
+[/list]
+
+[h2]Passage of the Dead[/h2]
+[list]
+[*] Awaken gravestones with a Mourning Glory and travel between them on the map.
+[*] Friends nearby can come along.
+[*] Each trip takes one Mourning Glory and a little sanity.
+[/list]
+
+[h2]And more[/h2]
+[list]
+[*] Abigail is summoned in 1 second. When she dies, she loses only one level.
+[*] Ghosts from decorated gravestones follow Wendy for a petal.
+[*] Decorated gravestones give a Mourning Glory every 5 minutes.
+[*] Every skill point for Wendy, with light and shadow together. You can go back to the game's rules.
+[/list]
+
+[b]Configuration:[/b] costs, damage, times, limits and skill points can be changed in the mod's configuration screen.
+[b]Multiplayer:[/b] everyone needs the mod, in the same version.
+[b]Languages:[/b] English and Portuguese.
+
+The mod is still in development, and the numbers may change. If you find a problem, leave a comment saying what happened and which other mods were on.
