@@ -19,7 +19,7 @@ Hit the same target together to fill the new Bond bar. Once it is full, press [b
 [/list]
 
 [h1]9 Elixirs, 2 Sisters[/h1]
-Give an elixir to Abigail, or wear the Wraith's Wreath and let Wendy drink it. Each sister can have up to 3 at once.
+Give an elixir to Abigail, or wear the Wraith's Wreath and let Wendy drink it. Each sister can have up to 3 at once. What Wendy drinks lasts its full time, even if she takes the wreath off.
 
 [b]Nightshade Nostrum[/b]
 [list]
@@ -69,6 +69,7 @@ Give an elixir to Abigail, or wear the Wraith's Wreath and let Wendy drink it. E
 [list]
 [*] Awaken up to 6 gravestones with Mourning Glory and travel between them on the map
 [*] Each trip costs 1 Mourning Glory and 4 to 10 sanity, depending on the distance
+[*] The flower can stay in your Picnic Casket, even a closed one
 [*] Half the sanity at night, and none on a full moon
 [*] Friends standing nearby can come along
 [*] Abigail dies on one grave and is reborn on the other, in a scene of its own

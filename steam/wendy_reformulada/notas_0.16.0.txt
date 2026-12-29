@@ -1,0 +1,6 @@
+[b]0.16.0[/b]
+[list]
+[*] Traveling between graves now uses the Mourning Glory in your Picnic Casket, even if it is closed or in your backpack. Loose flowers are used first
+[*] Elixirs Wendy drank last their full time, even if she takes the Wraith's Wreath off
+[*] Fixed the minimap from the "Minimap HUD" mod freezing after the travel map was opened
+[/list]

@@ -19,7 +19,7 @@ Batam no mesmo alvo para encher a nova barra de Vínculo. Cheia, aperte [b]R[/b]
 [/list]
 
 [h2]9 elixires, 18 efeitos[/h2]
-Todos mudam na Abigail e na Wendy, que bebe usando a Wraith's Wreath. Até 3 juntos em cada irmã.
+Todos mudam na Abigail e na Wendy, que bebe usando a Wraith's Wreath. Até 3 juntos em cada irmã. O que a Wendy bebe dura o tempo todo, mesmo sem a coroa.
 [list]
 [*] [b]Nightshade Nostrum[/b] - Abigail: 50 de dano a qualquer hora. Wendy: visão noturna e +25% de dano
 [*] [b]Distilled Vengeance[/b] - Abigail: o escudo guarda os golpes e explode. Wendy: três espíritos caçam quem chega perto
@@ -36,6 +36,7 @@ Todos mudam na Abigail e na Wendy, que bebe usando a Wraith's Wreath. Até 3 jun
 [list]
 [*] Desperte até 6 lápides com Mourning Glory e viaje entre elas pelo mapa
 [*] Custa 1 Mourning Glory e de 4 a 10 de sanidade, conforme a distância. Metade à noite e sem sanidade na lua cheia
+[*] A flor pode ficar no Picnic Casket, mesmo fechado
 [*] Convide amigos que estejam perto
 [*] A Abigail morre em uma lápide e renasce na outra, numa cena própria
 [/list]
