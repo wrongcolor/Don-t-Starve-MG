@@ -54,7 +54,7 @@ $ErrorActionPreference = 'Stop'
 
 # EDIT THESE PATHS if the Dedicated Server app, the client, or the Workshop
 # download folder ever move.
-$DedicatedServerRoot = "D:\SteamLibrary\steamapps\common\Don't Starve Together Dedicated Server"
+$DedicatedServerRoot = "E:\SteamLibrary\steamapps\common\Don't Starve Together Dedicated Server"
 $ClientRoot = "E:\SteamLibrary\steamapps\common\Don't Starve Together"
 $WorkshopRoot = 'E:\SteamLibrary\steamapps\workshop\content\322330'
 $Exe = Join-Path $DedicatedServerRoot 'bin64\dontstarve_dedicated_server_nullrenderer_x64.exe'
