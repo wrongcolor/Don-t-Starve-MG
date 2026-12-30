@@ -1,34 +1,78 @@
 --------------------------------------------------------------------------
--- The way back from Hamlet. "Above the Clouds" has no portal to other worlds,
--- and it can't run next to Island Adventures, which has the Skyworthy.
+-- The ways back from Hamlet. "Above the Clouds" has no portal to other worlds,
+-- and it can't run next to Island Adventures, which has the Worthys.
 local G = GLOBAL
 
-local FOREST = "1"          -- the master world is always number 1
-local SKYWORTHY_ID = 997    -- Island Adventures' own number for the Skyworthy:
-                            -- whoever takes it arrives here, and going back
-                            -- leads to it, or to the Florid Postern without one
+-- Each one carries Island Adventures' own number for a Worthy: whoever takes
+-- it in that world arrives here, and going back leads to it, or to the Florid
+-- Postern without one. The world numbers are in scripts/play-three-worlds.ps1.
+local GATES =
+{
+    { world = "1", id = 997, angle = -G.PI / 4 },                                 -- forest, Skyworthy
+    { world = "4001", id = 998, angle = 3 * G.PI / 4, colour = { .5, .8, 1, 1 } }, -- Shipwrecked, Seaworthy
+}
 local DISTANCE = 7
 
-local function PlaceGate(world)
+local gates = {}
+
+local function PlaceGates(world)
     local arrival = G.TheSim:FindFirstEntityWithTag("multiplayer_portal")
     if arrival == nil then
-        print("[three_worlds] No Florid Postern here, so no portal back.")
+        print("[three_worlds] No Florid Postern here, so no portals back.")
         return
     end
     local pos = arrival:GetPosition()
-    local offset = G.FindWalkableOffset(pos, -G.PI / 4, DISTANCE, 16, true, false) or G.Vector3(3, 0, 3)
+    for i, v in ipairs(GATES) do
+        local offset = G.FindWalkableOffset(pos, v.angle, DISTANCE, 16, true, false) or G.Vector3(i == 1 and 3 or -3, 0, 3)
+        local gate = G.SpawnPrefab("migration_portal")
+        gate.persists = false -- placed again, in the same spot, every time the world opens
+        gate.components.worldmigrator:SetID(v.id)
+        gate.components.worldmigrator:SetDestinationWorld(v.world, true)
+        if v.colour ~= nil then
+            gate.AnimState:SetMultColour(G.unpack(v.colour))
+        end
+        gate.Transform:SetPosition((pos + offset):Get())
+        gates[i] = gate
+    end
+    print("[three_worlds] Portals back placed.")
+end
 
-    local gate = G.SpawnPrefab("migration_portal")
-    gate.persists = false -- placed again, in the same spot, every time the world opens
-    gate.components.worldmigrator:SetID(SKYWORTHY_ID)
-    gate.components.worldmigrator:SetDestinationWorld(FOREST, true)
-    gate.Transform:SetPosition((pos + offset):Get())
-    print("[three_worlds] Portal back to the forest placed.")
+-- Whenever a world connects, the game turns off every portal that leads to
+-- another one, even if that one is up. With three worlds, only the portal to
+-- the last to connect would work.
+local function RefreshGates()
+    for i, v in ipairs(GATES) do
+        if gates[i] ~= nil and gates[i]:IsValid() and G.Shard_IsWorldAvailable(v.world) then
+            gates[i].components.worldmigrator:ClearDisabledWithReason("MISSINGSHARD")
+            gates[i].components.worldmigrator:ValidateAndPushEvents()
+        end
+    end
 end
 
 AddSimPostInit(function()
     if G.TheWorld.ismastersim and G.TheWorld:HasTag("porkland") then
-        G.TheWorld:DoTaskInTime(0, PlaceGate)
+        G.TheWorld:DoTaskInTime(0, PlaceGates)
+
+        local _Shard_UpdateWorldState = G.Shard_UpdateWorldState
+        G.Shard_UpdateWorldState = function(...)
+            _Shard_UpdateWorldState(...)
+            RefreshGates()
+        end
+
+        -- The Worthys can cross over (a Seaworthy in the forest also comes
+        -- here). Without a pair, an item would wait for one forever.
+        local _GetPortal = G.GetMigrationPortalFromMigrationData
+        G.GetMigrationPortalFromMigrationData = function(migrationdata, ...)
+            local portal = _GetPortal(migrationdata, ...)
+            if portal == nil then
+                for i, v in ipairs(GATES) do
+                    if v.world == migrationdata.worldid and gates[i] ~= nil and gates[i]:IsValid() then
+                        return gates[i]
+                    end
+                end
+            end
+            return portal
+        end
     end
 end)
 
@@ -193,5 +237,30 @@ end
 AddSimPostInit(function()
     if IsHamlet() then
         G.TheWorld:ListenForEvent("secondary_clockupdate", FollowForest)
+    end
+end)
+
+--------------------------------------------------------------------------
+-- Shipwrecked to Hamlet.
+--
+-- Island Adventures tells each world what the others are, so its portals can
+-- offer them, but it isn't there to speak for Hamlet: only the master knew.
+-- Tell Shipwrecked too. This also leaves the volcano closed. It has no world
+-- here, and the game would link it to whichever one connected last.
+
+local HAMLET = "6001" -- see scripts/play-three-worlds.ps1
+
+AddSimPostInit(function()
+    local world = G.TheWorld
+    if not world.ismastersim or world.ismastershard or world:HasTag("porkland")
+        or G.rawget(G, "Shard_UpdateDimensionalState") == nil then
+        return
+    end
+    local _Shard_UpdateWorldState = G.Shard_UpdateWorldState
+    G.Shard_UpdateWorldState = function(world_id, state, ...)
+        _Shard_UpdateWorldState(world_id, state, ...)
+        if G.Shard_IsWorldAvailable(HAMLET) then
+            G.Shard_UpdateDimensionalState(G.CONSTANT_DIMENSIONS.PORKLAND, HAMLET)
+        end
     end
 end)

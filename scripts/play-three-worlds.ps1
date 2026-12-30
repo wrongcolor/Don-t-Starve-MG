@@ -10,8 +10,9 @@
     Hamlet ("Above the Clouds") crashes when loaded together with Island
     Adventures, so each world only loads its own. Travel:
       forest <-> Shipwrecked   Seaworthy (Island Adventures)
-      forest  -> Hamlet        Skyworthy (Island Adventures)
-      Hamlet  -> forest        the portal by the Florid Postern (test-mods\three_worlds)
+      either  -> Hamlet        Seaworthy or Skyworthy
+      Hamlet  -> either        the portals by the Florid Postern; the blue one goes
+                               to Shipwrecked (test-mods\three_worlds)
     Items of a mod are lost on a world without that mod.
 
     Join through Browse Games -> LAN. To stop, press ENTER in this window. The
