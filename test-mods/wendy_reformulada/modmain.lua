@@ -6,6 +6,8 @@ PrefabFiles = { "wr_fusion" }
 modimport("main/numbers")
 modimport("main/strings")
 modimport("main/abigail")
+modimport("main/shadows")
+modimport("main/orders")
 modimport("main/elixirs")
 modimport("main/slots")
 modimport("main/summon")

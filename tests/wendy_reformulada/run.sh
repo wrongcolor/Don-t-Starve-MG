@@ -10,7 +10,7 @@ JOBS="${JOBS:-3}"      # servers at the same time
 LIMIT="${LIMIT:-150}"  # seconds per server
 EXE=dontstarve_dedicated_server_nullrenderer_x64.exe
 
-ALL="passage passage:caves passage_scene passage_scene:caves bond1 bond2 drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config healing experience graves abigail map_effects minimap restart"
+ALL="passage passage:caves passage_scene passage_scene:caves bond1 bond2 drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config healing experience graves abigail shadows orders map_effects minimap restart"
 [ $# -gt 0 ] || set -- $ALL
 
 [ -f "$SERVER/bin64/$EXE" ] || { echo "Dedicated server not found. Set DST_SERVER."; exit 2; }
@@ -27,7 +27,7 @@ install() { # source folder, name
     MADE+=("$to"); cp -r "$1" "$to"
 }
 install "$MOD" wendy_reformulada
-for part in abigail passage passage_scene restart bond1 bond2 map_effects drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config healing experience graves minimap; do
+for part in abigail shadows orders passage passage_scene restart bond1 bond2 map_effects drinks superdrinks1 superdrinks2 elixir_fx slots skilltree config healing experience graves minimap; do
     rm -rf "$WORK/mod"; mkdir -p "$WORK/mod"; cp "$HERE/modinfo.lua" "$WORK/mod/"
     case $part in
         bond?) sed "1s/.*/local PART = ${part#bond}/" "$HERE/suites/bond.lua" > "$WORK/mod/modmain.lua" ;;
@@ -79,7 +79,7 @@ for name in "$@"; do
     [ -d "$SERVER/mods/wr_test_${name%%:*}" ] || { echo "Unknown suite: $name"; exit 2; }
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 1; done
     run "$name" $port > "$WORK/${name/:/_}.txt" 2>&1 &
-    port=$((port + 1))
+    port=$((port + 1)); [ $port -gt 11018 ] && port=10998 # the first ones are long done
 done
 wait
 

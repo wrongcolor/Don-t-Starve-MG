@@ -6,7 +6,7 @@ description = T(
     "Wendy fights side by side with Abigail: elixirs with a role on each sister, quick summoning, a gentler loss when Abigail dies, travel between gravestones and a Bond bar that, once full, fuses the two sisters.",
     "A Wendy luta junto com a Abigail: elixires com funções próprias, invocação rápida, perda menor quando a Abigail morre, viagem entre lápides e uma barra de Vínculo que, cheia, funde as duas irmãs.")
 author = "wrongcolor"
-version = "0.16.0"
+version = "0.17.0"
 
 api_version = 10
 
